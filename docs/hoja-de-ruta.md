@@ -59,11 +59,12 @@ Cada tarea cabe en una conversación, es vertical (datos + lógica + tests + int
 - [x] 2.3 Registrar partidos de torneo y avanzar en el cuadro
       Criterio: al confirmarse un partido de torneo, el ganador aparece en su plaza de la ronda siguiente; solo se puede registrar el partido de dos jugadores que se enfrentan en el cuadro; el formato es al mejor de 3 o de 5 (no libre) y el partido cuenta para Glicko-2 (R3, R19).
       Nota: el SQL está en `supabase/sql/0012_partidos_torneo.sql` y sus tests en `supabase/tests/0012_partidos_torneo.sql`. El campeón ocupa la plaza de la ronda 5; el ganador avanza con un trigger al confirmarse el partido.
-- [ ] 2.4 Cuadro de consolación (plate)
+- [x] 2.4 Cuadro de consolación (plate)
       Criterio: los perdedores de primera ronda del cuadro principal entran en el cuadro de consolación (8 con 16 inscritos; un exento no entra); sus partidos cuentan para Glicko-2 pero no dan puntos en la clasificación general (R20).
-      Nota: hoy el cruce de un partido de torneo se deduce de sus dos jugadores en el cuadro principal (`cruce_en_cuadro`, tarea 2.3). Con la consolación, un partido tendrá que decir de qué cuadro es (columna en `partidos` o parámetro de `registrar_partido`), y el trigger `avanzar_ganador` tendrá que usarlo.
+      Nota: el SQL está en `supabase/sql/0013_consolacion.sql` y sus tests en `supabase/tests/0013_consolacion.sql`. El perdedor del cruce p de primera ronda entra en la posición p de los cuartos de la consolación; solo hay consolación con al menos 2 partidos en primera ronda. El partido no guarda su cuadro: `cruce_en_cuadro` lo deduce (dos jugadores se cruzan como mucho una vez por torneo).
 - [ ] 2.5 Clasificación general de torneos
       Criterio: un jugador campeón de un torneo y semifinalista de otro de la misma temporada tiene 150 puntos; solo cuentan los torneos de la temporada elegida; los partidos de entrenamiento no suman nada (R4, R21).
+      Nota: los puntos salen solo de las plazas con `cuadro = 'principal'`; la consolación (ronda 5 incluida) no da puntos (R20).
 - [ ] 2.6 Estadísticas por jugador
       Criterio: un jugador con 3 partidos confirmados, 2 ganados, ve "2 victoires / 1 défaite - 67 %", además de juegos y puntos ganados/perdidos; los partidos pendientes o rechazados no cuentan (R1).
 - [ ] 2.7 Emparejamiento automático de los jueves (admin)
@@ -75,6 +76,7 @@ Cada tarea cabe en una conversación, es vertical (datos + lógica + tests + int
 - [ ] 2.9 Anular un partido confirmado (admin)
       Criterio: el admin anula un partido confirmado, que pasa a "anulado"; los ratings de los dos jugadores y de todos sus rivales posteriores quedan como si ese partido no se hubiera jugado (R24).
       Nota: anular un partido cambia los ratings de los partidos que vinieron después; lo más simple y seguro es recalcular todo el historial Glicko-2 en orden cronológico (con unas decenas de jugadores es rápido).
+      Nota: apareció en la 2.4. Si el partido anulado es de torneo, su ganador ya avanzó en el cuadro (y, en primera ronda, su perdedor entró en la consolación); decidir qué pasa con esas plazas y con los partidos jugados después.
 - [ ] 2.10 Desactivar o eliminar cuentas (admin)
       Nota: hoy la base de datos impide borrar a un jugador que tiene partidos (para no perder el historial del rival); decidir qué hacer con ellos antes de escribir el criterio.
 - [ ] 2.11 Editar o borrar un torneo (admin)
