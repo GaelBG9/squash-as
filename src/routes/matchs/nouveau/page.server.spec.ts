@@ -237,7 +237,7 @@ describe('partido de torneo (R19)', () => {
 		];
 
 		/** Cliente falso: `torneos` devuelve el torneo 7 (o `null`) y `cuadros`, las plazas. */
-		function clienteTorneo(filaTorneo: unknown) {
+		function clienteTorneo(filaTorneo: unknown, plazas: unknown[] = PLAZAS) {
 			let tabla = '';
 			const consulta: Record<string, (...argumentos: unknown[]) => unknown> = {};
 			for (const metodo of ['select', 'eq', 'order', 'maybeSingle', 'neq']) {
@@ -248,7 +248,7 @@ describe('partido de torneo (R19)', () => {
 				return consulta;
 			};
 			consulta.overrideTypes = () =>
-				Promise.resolve({ data: tabla === 'torneos' ? filaTorneo : PLAZAS, error: null });
+				Promise.resolve({ data: tabla === 'torneos' ? filaTorneo : plazas, error: null });
 			return consulta as unknown as ClienteSupabase;
 		}
 
@@ -275,6 +275,20 @@ describe('partido de torneo (R19)', () => {
 					ok: true,
 					datos: { id: 7, nombre: 'Open de printemps', ronda: 'Demi-finales', rival: RIVAL }
 				}
+			});
+		});
+
+		it('en la consolación, la ronda dice de qué cuadro es', async () => {
+			const consolacion = [
+				{ cuadro: 'consolacion', ronda: 2, posicion: 1, jugador: YO },
+				{ cuadro: 'consolacion', ronda: 2, posicion: 2, jugador: RIVAL }
+			];
+			const datos = await cargar(
+				clienteTorneo(FILA, consolacion),
+				`?tournoi=7&adversaire=${ID_RIVAL}`
+			);
+			expect(datos).toMatchObject({
+				torneo: { ok: true, datos: { ronda: 'Consolante · Quarts de finale', rival: RIVAL } }
 			});
 		});
 

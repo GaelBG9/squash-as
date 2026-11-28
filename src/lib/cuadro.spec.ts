@@ -6,15 +6,18 @@ import {
 	cabezaDePosicion,
 	cambiarCuadro,
 	campeonDe,
+	colocarConsolacion,
 	construirCuadro,
 	generarPlazas,
 	juegosDesde,
 	leerCuadro,
 	leerPartidosDeTorneo,
+	nombreCruce,
 	partidoDeCruce,
 	type PartidoTorneo,
 	type Plaza
 } from './cuadro.ts';
+import type { EstadoPartido } from './partidos.ts';
 import type { ClienteSupabase } from './supabase.ts';
 import type { Inscrito } from './torneos.ts';
 
@@ -157,10 +160,10 @@ describe('partidos de torneo (R19, tarea 2.3)', () => {
 	const plazas4 = generarPlazas(jugadores(4));
 
 	it('buscarCruce: con 4 inscritos, el 1 y el 4 se enfrentan en semifinales', () => {
-		expect(buscarCruce(plazas4, 'j1', 'j4')).toEqual({ ronda: 3, cruce: 1 });
+		expect(buscarCruce(plazas4, 'j1', 'j4')).toEqual({ cuadro: 'principal', ronda: 3, cruce: 1 });
 		// El orden de los dos jugadores no importa.
-		expect(buscarCruce(plazas4, 'j4', 'j1')).toEqual({ ronda: 3, cruce: 1 });
-		expect(buscarCruce(plazas4, 'j3', 'j2')).toEqual({ ronda: 3, cruce: 2 });
+		expect(buscarCruce(plazas4, 'j4', 'j1')).toEqual({ cuadro: 'principal', ronda: 3, cruce: 1 });
+		expect(buscarCruce(plazas4, 'j3', 'j2')).toEqual({ cuadro: 'principal', ronda: 3, cruce: 2 });
 	});
 
 	it('buscarCruce: dos jugadores que no se enfrentan (todavía) dan null', () => {
@@ -171,7 +174,11 @@ describe('partidos de torneo (R19, tarea 2.3)', () => {
 	});
 
 	it('buscarCruce: con 16 inscritos, el 8 y el 9 juegan el cruce 2 de primera ronda', () => {
-		expect(buscarCruce(generarPlazas(jugadores(16)), 'j8', 'j9')).toEqual({ ronda: 1, cruce: 2 });
+		expect(buscarCruce(generarPlazas(jugadores(16)), 'j8', 'j9')).toEqual({
+			cuadro: 'principal',
+			ronda: 1,
+			cruce: 2
+		});
 	});
 
 	it('buscarCruce: el ganador de cada semifinal se cruza con el otro en la final', () => {
@@ -180,7 +187,7 @@ describe('partidos de torneo (R19, tarea 2.3)', () => {
 			{ ronda: 4, posicion: 1, jugador: jugadores(4)[0] },
 			{ ronda: 4, posicion: 2, jugador: jugadores(4)[2] }
 		];
-		expect(buscarCruce(conFinal, 'j3', 'j1')).toEqual({ ronda: 4, cruce: 1 });
+		expect(buscarCruce(conFinal, 'j3', 'j1')).toEqual({ cuadro: 'principal', ronda: 4, cruce: 1 });
 	});
 
 	it('buscarCruce: la plaza del campeón no es un cruce', () => {
@@ -240,6 +247,121 @@ describe('partidos de torneo (R19, tarea 2.3)', () => {
 	});
 });
 
+describe('cuadro de consolación (R20, tarea 2.4)', () => {
+	// Los mismos casos que supabase/tests/0013_consolacion.sql. Cabeza que juega
+	// arriba en cada cruce de 1.ª ronda; abajo juega el 17 - cabeza.
+	const ARRIBA = [1, 8, 5, 4, 3, 6, 7, 2];
+
+	/** Partido confirmado en que `ganador` gana a `perdedor`. */
+	function gana(ganador: number, perdedor: number, estado: EstadoPartido = 'confirmado') {
+		return { jugador_a: `j${ganador}`, jugador_b: `j${perdedor}`, ganador: `j${ganador}`, estado };
+	}
+
+	const deConsolacion = (plazas: Plaza[]) => plazas.filter((p) => p.cuadro === 'consolacion');
+	const enConsolacion = (plazas: Plaza[], ronda: number, posicion: number) =>
+		deConsolacion(plazas).find((p) => p.ronda === ronda && p.posicion === posicion);
+
+	it('16 inscritos: sin partidos jugados, la consolación está vacía', () => {
+		expect(deConsolacion(colocarConsolacion(generarPlazas(jugadores(16)), []))).toEqual([]);
+	});
+
+	it('16 inscritos: los 8 perdedores entran, cada uno en la posición de su cruce (historia 10)', () => {
+		const partidos = ARRIBA.map((k) => gana(k, 17 - k));
+		const plazas = colocarConsolacion(generarPlazas(jugadores(16)), partidos);
+		expect(deConsolacion(plazas)).toHaveLength(8);
+		ARRIBA.forEach((k, i) => {
+			expect(enConsolacion(plazas, 2, i + 1)?.jugador?.id).toBe(`j${17 - k}`);
+		});
+	});
+
+	it('12 inscritos: los cruces de los cabezas 1 a 4 dejan un exento y nadie más está decidido', () => {
+		const plazas = deConsolacion(colocarConsolacion(generarPlazas(jugadores(12)), []));
+		expect(plazas.map((p) => [p.ronda, p.posicion, p.jugador])).toEqual([
+			[2, 1, null],
+			[2, 4, null],
+			[2, 5, null],
+			[2, 8, null]
+		]);
+	});
+
+	it('12 inscritos: un partido pendiente no manda a nadie; confirmado, el 9 pasa solo el exento', () => {
+		const cuadro = generarPlazas(jugadores(12));
+		const pendiente = colocarConsolacion(cuadro, [gana(8, 9, 'pendiente')]);
+		expect(deConsolacion(pendiente).every((p) => p.jugador === null)).toBe(true);
+
+		const confirmado = colocarConsolacion(cuadro, [gana(8, 9)]);
+		expect(enConsolacion(confirmado, 2, 2)?.jugador?.id).toBe('j9');
+		expect(enConsolacion(confirmado, 3, 1)?.jugador?.id).toBe('j9');
+		// El ganador (8) sigue en el principal y no entra en la consolación.
+		expect(deConsolacion(confirmado).some((p) => p.jugador?.id === 'j8')).toBe(false);
+	});
+
+	it('un partido rechazado no manda a nadie a la consolación', () => {
+		const plazas = colocarConsolacion(generarPlazas(jugadores(12)), [gana(8, 9, 'rechazado')]);
+		expect(enConsolacion(plazas, 2, 2)).toBeUndefined();
+	});
+
+	it('10 inscritos: los exentos dobles se resuelven y los 2 perdedores llegan solos a la final', () => {
+		const cuadro = generarPlazas(jugadores(10));
+		const alGenerar = colocarConsolacion(cuadro, []);
+		expect(enConsolacion(alGenerar, 3, 2)?.jugador).toBeNull();
+		expect(enConsolacion(alGenerar, 3, 3)?.jugador).toBeNull();
+		expect(deConsolacion(alGenerar).some((p) => p.jugador !== null)).toBe(false);
+
+		const plazas = colocarConsolacion(cuadro, [gana(8, 9), gana(7, 10)]);
+		expect(enConsolacion(plazas, 4, 1)?.jugador?.id).toBe('j9');
+		expect(enConsolacion(plazas, 4, 2)?.jugador?.id).toBe('j10');
+		const final = construirCuadro(plazas, 'consolacion').at(-1);
+		expect(final?.cruces[0].estado).toBe('partido');
+	});
+
+	it('9 inscritos: con un solo perdedor no hay consolación', () => {
+		const plazas = colocarConsolacion(generarPlazas(jugadores(9)), [gana(8, 9)]);
+		expect(deConsolacion(plazas)).toEqual([]);
+	});
+
+	it('colocar la consolación otra vez no cambia nada', () => {
+		const partidos = [gana(8, 9), gana(5, 12)];
+		const una = colocarConsolacion(generarPlazas(jugadores(12)), partidos);
+		expect(colocarConsolacion(una, partidos)).toEqual(una);
+	});
+
+	it('buscarCruce: encuentra el cruce de consolación (16 contra 9) y no mezcla cuadros', () => {
+		const partidos = ARRIBA.map((k) => gana(k, 17 - k));
+		const plazas = colocarConsolacion(generarPlazas(jugadores(16)), partidos);
+		expect(buscarCruce(plazas, 'j9', 'j16')).toEqual({ cuadro: 'consolacion', ronda: 2, cruce: 1 });
+		// 12 (cruce 3) juega contra 13 (cruce 4), no contra 15 (cruce 8).
+		expect(buscarCruce(plazas, 'j12', 'j15')).toBeNull();
+		expect(buscarCruce(plazas, 'j8', 'j9')).toEqual({ cuadro: 'principal', ronda: 1, cruce: 2 });
+	});
+
+	it('construirCuadro: la consolación empieza en cuartos y enseña los cabezas del principal', () => {
+		const plazas = colocarConsolacion(generarPlazas(jugadores(16)), [gana(8, 9)]);
+		const rondas = construirCuadro(plazas, 'consolacion');
+		expect(rondas.map((r) => r.nombre)).toEqual(['Quarts de finale', 'Demi-finales', 'Finale']);
+		expect(rondas[0].cruces[0].abajo).toEqual({
+			tipo: 'jugador',
+			jugador: jugadores(9)[8],
+			cabeza: 9
+		});
+		expect(rondas[0].cruces[0].arriba).toEqual({ tipo: 'por_decidir' });
+	});
+
+	it('campeonDe: el ganador de la consolación no es el campeón del torneo', () => {
+		const ganador = jugadores(10)[9];
+		const plazas: Plaza[] = [
+			{ cuadro: 'consolacion', ronda: RONDA_CAMPEON, posicion: 1, jugador: ganador }
+		];
+		expect(campeonDe(plazas)).toBeNull();
+		expect(campeonDe(plazas, 'consolacion')).toBe(ganador);
+	});
+
+	it('nombreCruce: la ronda, con "Consolante" delante en la consolación', () => {
+		expect(nombreCruce('principal', 4)).toBe('Finale');
+		expect(nombreCruce('consolacion', 2)).toBe('Consolante · Quarts de finale');
+	});
+});
+
 describe('acceso a Supabase', () => {
 	function clienteFalso(respuesta: { data: unknown; error: { message: string } | null }) {
 		const llamadas: unknown[][] = [];
@@ -258,13 +380,16 @@ describe('acceso a Supabase', () => {
 		return { cliente: consulta as unknown as ClienteSupabase, llamadas };
 	}
 
-	it('leerCuadro lee el cuadro principal del torneo', async () => {
+	it('leerCuadro lee los dos cuadros del torneo', async () => {
 		const plaza = { ronda: 1, posicion: 1, jugador: jugadores(1)[0] };
 		const { cliente, llamadas } = clienteFalso({ data: [plaza], error: null });
 		expect(await leerCuadro(cliente, 7)).toEqual({ ok: true, datos: [plaza] });
 		expect(llamadas).toContainEqual(['from', 'cuadros']);
 		expect(llamadas).toContainEqual(['eq', 'torneo', 7]);
-		expect(llamadas).toContainEqual(['eq', 'cuadro', 'principal']);
+		expect(llamadas).toContainEqual([
+			'select',
+			'cuadro, ronda, posicion, jugador:jugadores(id, nombre)'
+		]);
 	});
 
 	it('leerCuadro devuelve el error en francés', async () => {
