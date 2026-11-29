@@ -62,7 +62,7 @@ Cada tarea cabe en una conversación, es vertical (datos + lógica + tests + int
 - [x] 2.4 Cuadro de consolación (plate)
       Criterio: los perdedores de primera ronda del cuadro principal entran en el cuadro de consolación (8 con 16 inscritos; un exento no entra); sus partidos cuentan para Glicko-2 pero no dan puntos en la clasificación general (R20).
       Nota: el SQL está en `supabase/sql/0013_consolacion.sql` y sus tests en `supabase/tests/0013_consolacion.sql`. El perdedor del cruce p de primera ronda entra en la posición p de los cuartos de la consolación; solo hay consolación con al menos 2 partidos en primera ronda. El partido no guarda su cuadro: `cruce_en_cuadro` lo deduce (dos jugadores se cruzan como mucho una vez por torneo).
-- [ ] 2.5 Clasificación general de torneos
+- [x] 2.5 Clasificación general de torneos
       Criterio: un jugador campeón de un torneo y semifinalista de otro de la misma temporada tiene 150 puntos; solo cuentan los torneos de la temporada elegida; los partidos de entrenamiento no suman nada (R4, R21).
       Nota: los puntos salen solo de las plazas con `cuadro = 'principal'`; la consolación (ronda 5 incluida) no da puntos (R20).
 - [ ] 2.6 Estadísticas por jugador
