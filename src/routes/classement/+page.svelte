@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fechaCorta } from '#lib/partidos.ts';
 	import { navigating } from '$app/state';
+	import PestanasClasificacion from '#lib/componentes/PestanasClasificacion.svelte';
 	import { leerFiltroGrupo, type FiltroGrupo } from '#lib/clasificacion.ts';
 	import type { PageProps } from './$types';
 
@@ -26,6 +27,8 @@
 <svelte:head>
 	<title>Classement · Squash AS</title>
 </svelte:head>
+
+<PestanasClasificacion actual="nivel" />
 
 <section class="bloque" aria-labelledby="titulo">
 	<p class="etiqueta">Glicko-2</p>
