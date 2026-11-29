@@ -264,3 +264,29 @@ export function diaEnFrancia(instante: string): string {
 		timeZone: 'Europe/Paris'
 	});
 }
+
+/** Lo que devuelve la acción `repondre` de /matchs, leído de forma segura. */
+export type RespuestaAccion = {
+	/** "confirmado" o "rechazado" si fue bien. */
+	respondido: Respuesta | null;
+	/** Mensaje de error y partido al que se refiere (`null` = error general). */
+	error: { mensaje: string; partido: number | null } | null;
+};
+
+/**
+ * `page.form` (el resultado de la última acción) no tiene tipo: puede venir de
+ * cualquier formulario. Esta función solo se queda con lo que es de `repondre`.
+ */
+export function leerRespuestaAccion(form: unknown): RespuestaAccion {
+	const datos: Record<string, unknown> =
+		typeof form === 'object' && form !== null ? { ...form } : {};
+	const respondido = esRespuesta(datos.respondido) ? datos.respondido : null;
+	const error =
+		typeof datos.error === 'string'
+			? {
+					mensaje: datos.error,
+					partido: typeof datos.partido === 'number' ? datos.partido : null
+				}
+			: null;
+	return { respondido, error };
+}

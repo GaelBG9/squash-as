@@ -3,6 +3,7 @@
 	import { duracion } from '#lib/movimiento.ts';
 	import { iniciales } from '#lib/navegacion.ts';
 	import { slide } from 'svelte/transition';
+	import Icono from './Icono.svelte';
 	import Menu from './Menu.svelte';
 
 	type Props = {
@@ -28,6 +29,10 @@
 			<span class="pelota" aria-hidden="true"><span></span><span></span></span>
 			Squash AS
 		</a>
+		<!-- En pantalla grande el menú cabe en la barra; en el móvil va en el desplegable. -->
+		<div class="menu-pc">
+			<Menu {rutaActual} {conectado} disposicion="horizontal" />
+		</div>
 		<div class="sesion">
 			{#if nombre}
 				<span class="avatar" title={nombre}>
@@ -42,20 +47,14 @@
 				aria-controls="menu-principal"
 				onclick={() => (menuAbierto = !menuAbierto)}
 			>
-				<svg viewBox="0 0 24 24" aria-hidden="true">
-					{#if menuAbierto}
-						<path d="M6 6l12 12M18 6L6 18" />
-					{:else}
-						<path d="M4 7h16M4 12h16M4 17h16" />
-					{/if}
-				</svg>
+				<Icono nombre={menuAbierto ? 'cerrar' : 'menu'} tamano={24} />
 				<span class="solo-lector">{menuAbierto ? 'Fermer le menu' : 'Ouvrir le menu'}</span>
 			</button>
 		</div>
 	</div>
 	{#if menuAbierto}
 		<!-- El menú se despliega hacia abajo en vez de aparecer de golpe. -->
-		<div transition:slide={{ duration: duracion(200) }}>
+		<div class="desplegable" transition:slide={{ duration: duracion(200) }}>
 			<Menu id="menu-principal" {rutaActual} {conectado} />
 		</div>
 	{/if}
@@ -135,12 +134,24 @@
 		cursor: pointer;
 	}
 
-	.boton-menu svg {
-		width: 24px;
-		height: 24px;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
+	.menu-pc {
+		display: none;
+	}
+
+	/* Pantalla grande: menú en la barra, sin botón ☰ ni desplegable. */
+	@media (min-width: 900px) {
+		.barra {
+			padding-inline: var(--espacio-6);
+		}
+
+		.menu-pc {
+			display: block;
+			margin-left: auto;
+		}
+
+		.boton-menu,
+		.desplegable {
+			display: none;
+		}
 	}
 </style>

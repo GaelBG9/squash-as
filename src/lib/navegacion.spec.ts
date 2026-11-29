@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { ICONOS } from './iconos.ts';
 import { MENU, entradasMenu, esRutaActual, iniciales } from './navegacion.ts';
 
 describe('MENU', () => {
@@ -18,6 +19,12 @@ describe('MENU', () => {
 
 	it('todas las rutas son internas', () => {
 		for (const entrada of MENU) expect(entrada.ruta.startsWith('/')).toBe(true);
+	});
+
+	it('cada entrada tiene un icono distinto que existe', () => {
+		const iconos = MENU.map((e) => e.icono);
+		for (const icono of iconos) expect(ICONOS[icono].length).toBeGreaterThan(0);
+		expect(new Set(iconos).size).toBe(iconos.length);
 	});
 });
 

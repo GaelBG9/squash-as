@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import Boton from '#lib/componentes/Boton.svelte';
+	import Avatar from '#lib/componentes/Avatar.svelte';
+	import ListaVacia from '#lib/componentes/ListaVacia.svelte';
+	import RespuestaPartido from '#lib/componentes/RespuestaPartido.svelte';
 	import { duracion } from '#lib/movimiento.ts';
 	import { fly } from 'svelte/transition';
 	import {
@@ -24,16 +25,15 @@
 	const resto = $derived(
 		data.partidos.ok ? data.partidos.datos.filter((p) => !p.puedoResponder) : []
 	);
-
-	// Mientras se envía una respuesta, sus botones se desactivan (evita el doble clic)
-	// y el botón pulsado muestra que trabaja. `submitter` es el botón que se pulsó.
-	let enviando = $state<{ partido: number; respuesta: string } | null>(null);
 </script>
 
 {#snippet tarjeta(partido: MiPartido)}
 	<li class="tarjeta partido">
 		<div class="linea">
-			<span class="rival">contre {partido.rival}</span>
+			<span class="quien">
+				<Avatar nombre={partido.rival} />
+				<span class="rival">contre {partido.rival}</span>
+			</span>
 			<span class={['estado', partido.estado]}>
 				{textoEstado(partido.estado, partido.validadoAutomaticamente)}
 			</span>
@@ -54,45 +54,7 @@
 			</p>
 		{/if}
 		{#if partido.puedoResponder}
-			{#if form && 'error' in form && form.partido === partido.id}
-				<p class="aviso" role="alert">{form.error}</p>
-			{/if}
-			<form
-				method="POST"
-				action="?/repondre"
-				class="respuesta"
-				use:enhance={({ submitter }) => {
-					enviando = {
-						partido: partido.id,
-						respuesta: submitter?.getAttribute('value') ?? ''
-					};
-					return async ({ update }) => {
-						await update();
-						enviando = null;
-					};
-				}}
-			>
-				<input type="hidden" name="partido" value={partido.id} />
-				<Boton
-					type="submit"
-					name="respuesta"
-					value="confirmado"
-					disabled={enviando?.partido === partido.id}
-					cargando={enviando?.partido === partido.id && enviando.respuesta === 'confirmado'}
-				>
-					Confirmer
-				</Boton>
-				<Boton
-					type="submit"
-					name="respuesta"
-					value="rechazado"
-					variante="secundario"
-					disabled={enviando?.partido === partido.id}
-					cargando={enviando?.partido === partido.id && enviando.respuesta === 'rechazado'}
-				>
-					Refuser
-				</Boton>
-			</form>
+			<RespuestaPartido partido={partido.id} />
 		{/if}
 	</li>
 {/snippet}
@@ -127,7 +89,13 @@
 {#if !data.partidos.ok}
 	<p class="aviso" role="alert">{data.partidos.error}</p>
 {:else if data.partidos.datos.length === 0}
-	<p class="texto-suave">Tu n’as encore aucun match enregistré.</p>
+	<div class="tarjeta">
+		<ListaVacia
+			icono="partidos"
+			titulo="Aucun match pour l’instant"
+			texto="Enregistre ton premier match avec le bouton ci-dessus : ton adversaire le confirmera."
+		/>
+	</div>
 {:else}
 	{#if porResponder.length > 0}
 		<section class="bloque" aria-labelledby="titulo-responder">
@@ -168,21 +136,6 @@
 		border-radius: var(--radio-campo);
 		border-left: 4px solid var(--color-acento);
 		background: var(--color-superficie);
-	}
-
-	/* Enlace con aspecto de botón principal (ver Boton.svelte). */
-	.boton-enlace {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		min-height: var(--altura-toque);
-		padding: 0 var(--espacio-5);
-		border-radius: var(--radio-boton);
-		background: var(--color-acento);
-		color: var(--color-acento-texto);
-		font-size: 1.05rem;
-		font-weight: 600;
-		text-decoration: none;
 	}
 
 	.lista {
@@ -235,17 +188,21 @@
 	}
 
 	.resultado.victoria {
-		color: var(--color-acento);
+		color: var(--color-victoria);
+	}
+
+	.resultado.derrota {
+		color: var(--color-derrota);
+	}
+
+	.quien {
+		display: flex;
+		align-items: center;
+		gap: var(--espacio-2);
+		min-width: 0;
 	}
 
 	.detalle {
 		font-size: var(--texto-pequeno);
-	}
-
-	/* Dos botones lado a lado; en pantallas muy estrechas, uno debajo del otro. */
-	.respuesta {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-		gap: var(--espacio-2);
 	}
 </style>

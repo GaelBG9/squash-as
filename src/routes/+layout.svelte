@@ -29,7 +29,8 @@
 
 <Cabecera {nombre} {conectado} rutaActual={page.url.pathname} />
 
-<main class="contenido">
+<!-- Accueil usa dos columnas en pantalla grande; las demás páginas, una. -->
+<main class={['contenido', { amplia: page.route.id === '/' }]}>
 	{#if data.errorConfig}
 		<p class="aviso" role="alert">{data.errorConfig}</p>
 	{/if}
@@ -71,5 +72,11 @@
 		max-width: var(--ancho-contenido);
 		margin: 0 auto;
 		padding: var(--espacio-5) var(--espacio-4) var(--espacio-6);
+	}
+
+	@media (min-width: 900px) {
+		.contenido.amplia {
+			max-width: var(--ancho-amplio);
+		}
 	}
 </style>

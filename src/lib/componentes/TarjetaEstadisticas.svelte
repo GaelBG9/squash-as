@@ -1,42 +1,65 @@
 <script lang="ts">
-	import { textoGanadosPerdidos, textoPartidos, type Estadisticas } from '#lib/estadisticas.ts';
+	import { jauges, type Estadisticas } from '#lib/estadisticas.ts';
 
-	// Las mismas tres líneas en Accueil y en /statistiques (historia 7).
+	// Las tres jauges « gagnés contre perdus » de /statistiques (historia 7): la parte
+	// ganada en verde sobre un fondo rojo suave, que es la parte perdida.
 	let { estadisticas }: { estadisticas: Estadisticas } = $props();
 </script>
 
-<dl class="datos">
-	<div>
-		<dt class="etiqueta">
-			{estadisticas.partidos} match{estadisticas.partidos > 1 ? 's' : ''}
-		</dt>
-		<dd>{textoPartidos(estadisticas)}</dd>
-	</div>
-	<div>
-		<dt class="etiqueta">Jeux</dt>
-		<dd>{textoGanadosPerdidos(estadisticas.juegosGanados, estadisticas.juegosPerdidos)}</dd>
-	</div>
-	<div>
-		<dt class="etiqueta">Points</dt>
-		<dd>{textoGanadosPerdidos(estadisticas.puntosGanados, estadisticas.puntosPerdidos)}</dd>
-	</div>
+<dl class="jauges">
+	{#each jauges(estadisticas) as jauge (jauge.etiqueta)}
+		<div class="jauge">
+			<dt class="etiqueta">{jauge.etiqueta}</dt>
+			<dd class="barra" aria-hidden="true">
+				<span style:width="{jauge.porcentaje ?? 0}%"></span>
+			</dd>
+			<dd class="pct">{jauge.porcentaje === null ? '-' : `${jauge.porcentaje} %`}</dd>
+			<dd class="detalle">{jauge.detalle}</dd>
+		</div>
+	{/each}
 </dl>
 
 <style>
-	.datos {
+	.jauges {
 		display: grid;
-		gap: var(--espacio-2);
+		gap: var(--espacio-3);
 		margin: 0;
 	}
 
-	.datos div {
+	.jauge {
 		display: grid;
-		gap: var(--espacio-1);
+		grid-template-columns: 4.5rem 1fr 3.5rem;
+		align-items: center;
+		column-gap: var(--espacio-3);
 	}
 
 	dd {
 		margin: 0;
+	}
+
+	.barra {
+		height: 10px;
+		overflow: hidden;
+		border-radius: var(--radio-boton);
+		background: var(--color-derrota-suave);
+	}
+
+	.barra span {
+		display: block;
+		height: 100%;
+		background: var(--color-victoria);
+	}
+
+	.pct {
+		text-align: right;
 		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.detalle {
+		grid-column: 2 / -1;
+		font-size: var(--texto-pequeno);
+		color: var(--color-texto-suave);
 		font-variant-numeric: tabular-nums;
 	}
 </style>

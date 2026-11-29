@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import ListaVacia from '#lib/componentes/ListaVacia.svelte';
 	import { fechaCorta } from '#lib/partidos.ts';
 	import type { PageProps } from './$types';
 
@@ -23,7 +24,15 @@
 {#if !data.torneos.ok}
 	<p class="aviso" role="alert">{data.torneos.error}</p>
 {:else if data.torneos.datos.length === 0}
-	<p class="texto-suave">Aucun tournoi pour l’instant.</p>
+	<div class="tarjeta">
+		<ListaVacia
+			icono="torneos"
+			titulo="Aucun tournoi pour l’instant"
+			texto={data.esAdmin
+				? 'Crée le premier tournoi avec le bouton ci-dessus.'
+				: 'Les tournois du club apparaîtront ici dès qu’ils seront créés.'}
+		/>
+	</div>
 {:else}
 	<ul class="lista">
 		{#each data.torneos.datos as torneo (torneo.id)}
@@ -46,21 +55,6 @@
 	.texto-suave,
 	.detalle {
 		color: var(--color-texto-suave);
-	}
-
-	/* Enlace con aspecto de botón principal (ver Boton.svelte). */
-	.boton-enlace {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		min-height: var(--altura-toque);
-		padding: 0 var(--espacio-5);
-		border-radius: var(--radio-boton);
-		background: var(--color-acento);
-		color: var(--color-acento-texto);
-		font-size: 1.05rem;
-		font-weight: 600;
-		text-decoration: none;
 	}
 
 	.lista {

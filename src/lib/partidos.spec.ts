@@ -5,6 +5,7 @@ import {
 	fechaCorta,
 	fechaValidacionAutomatica,
 	leerMisPartidos,
+	leerRespuestaAccion,
 	leerRivales,
 	esRespuesta,
 	registrarPartido,
@@ -351,5 +352,33 @@ describe('validación automática (R8)', () => {
 	it('el día se cuenta en la hora de Francia, no en UTC', () => {
 		// 23:30 UTC del 15 de marzo = 0:30 del 16 en París.
 		expect(diaEnFrancia('2026-03-15T23:30:00Z')).toBe('16 mars 2026');
+	});
+});
+
+describe('leerRespuestaAccion', () => {
+	it('lee una respuesta correcta', () => {
+		expect(leerRespuestaAccion({ respondido: 'confirmado' })).toEqual({
+			respondido: 'confirmado',
+			error: null
+		});
+	});
+
+	it('lee un error con su partido o general', () => {
+		expect(leerRespuestaAccion({ error: 'Match introuvable.', partido: 4 }).error).toEqual({
+			mensaje: 'Match introuvable.',
+			partido: 4
+		});
+		expect(leerRespuestaAccion({ error: 'Match introuvable.', partido: null }).error).toEqual({
+			mensaje: 'Match introuvable.',
+			partido: null
+		});
+	});
+
+	it('ignora lo que no viene de `repondre` (otra acción, nada, valores raros)', () => {
+		const nada = { respondido: null, error: null };
+		expect(leerRespuestaAccion(null)).toEqual(nada);
+		expect(leerRespuestaAccion(undefined)).toEqual(nada);
+		expect(leerRespuestaAccion({ errores: { nombre: 'x' } })).toEqual(nada);
+		expect(leerRespuestaAccion({ respondido: 'anulado' })).toEqual(nada);
 	});
 });

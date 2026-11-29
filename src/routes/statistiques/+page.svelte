@@ -1,5 +1,8 @@
 <script lang="ts">
+	import Avatar from '#lib/componentes/Avatar.svelte';
+	import ListaVacia from '#lib/componentes/ListaVacia.svelte';
 	import TarjetaEstadisticas from '#lib/componentes/TarjetaEstadisticas.svelte';
+	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -21,16 +24,27 @@
 {#if !data.jugadores.ok}
 	<p class="aviso" role="alert">{data.jugadores.error}</p>
 {:else if data.jugadores.datos.length === 0}
-	<p class="texto-suave">Aucun match confirmé pour l’instant.</p>
+	<div class="tarjeta">
+		<ListaVacia
+			icono="estadisticas"
+			titulo="Aucun match confirmé"
+			texto="Les statistiques apparaîtront dès que le premier match sera confirmé."
+		>
+			<a class="boton-enlace" href={resolve('/matchs/nouveau')}>Enregistrer un match</a>
+		</ListaVacia>
+	</div>
 {:else}
 	<ul class="lista">
 		{#each data.jugadores.datos as jugador (jugador.id)}
 			{@const soyYo = jugador.id === data.idUsuario}
 			<li class={['tarjeta', 'jugador', { yo: soyYo }]} aria-current={soyYo ? 'true' : undefined}>
-				<h2 class="nombre">
-					{jugador.nombre}
-					{#if soyYo}<span class="tu">(toi)</span>{/if}
-				</h2>
+				<div class="quien">
+					<Avatar nombre={jugador.nombre} destacado={soyYo} />
+					<h2 class="nombre">
+						{jugador.nombre}
+						{#if soyYo}<span class="tu">(toi)</span>{/if}
+					</h2>
+				</div>
 				<TarjetaEstadisticas estadisticas={jugador.estadisticas} />
 			</li>
 		{/each}
@@ -58,7 +72,14 @@
 
 	.jugador {
 		display: grid;
-		gap: var(--espacio-2);
+		gap: var(--espacio-3);
+	}
+
+	.quien {
+		display: flex;
+		align-items: center;
+		gap: var(--espacio-3);
+		min-width: 0;
 	}
 
 	.jugador.yo {

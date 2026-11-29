@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { fechaCorta } from '#lib/partidos.ts';
 	import { navigating } from '$app/state';
+	import Avatar from '#lib/componentes/Avatar.svelte';
+	import ListaVacia from '#lib/componentes/ListaVacia.svelte';
 	import PestanasClasificacion from '#lib/componentes/PestanasClasificacion.svelte';
 	import { leerFiltroGrupo, type FiltroGrupo } from '#lib/clasificacion.ts';
+	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -55,27 +58,36 @@
 {#if !data.clasificacion.ok}
 	<p class="aviso" role="alert">{data.clasificacion.error}</p>
 {:else if data.clasificacion.datos.length === 0}
-	<p class="texto-suave">
-		{data.grupo === null
-			? 'Personne n’a encore de match confirmé. Le classement apparaîtra après le premier.'
-			: `Aucun joueur du groupe ${data.grupo} n’a encore de match confirmé.`}
-	</p>
+	<div class="tarjeta">
+		<ListaVacia
+			icono="clasificacion"
+			titulo="Classement vide"
+			texto={data.grupo === null
+				? 'Personne n’a encore de match confirmé. Le classement apparaîtra après le premier.'
+				: `Aucun joueur du groupe ${data.grupo} n’a encore de match confirmé.`}
+		>
+			<a class="boton-enlace" href={resolve('/matchs/nouveau')}>Enregistrer un match</a>
+		</ListaVacia>
+	</div>
 {:else}
 	<ol class="lista">
 		{#each data.clasificacion.datos as jugador (jugador.id)}
 			{@const soyYo = jugador.id === data.idUsuario}
 			<li class={['tarjeta', 'puesto', { yo: soyYo }]} aria-current={soyYo ? 'true' : undefined}>
 				<span class="numero" aria-label="Position {jugador.puesto}">{jugador.puesto}</span>
-				<div class="jugador">
-					<span class="nombre">
-						{jugador.nombre}
-						{#if soyYo}<span class="tu">(toi)</span>{/if}
-					</span>
-					<span class="detalle">
-						{jugador.grupo === null ? 'Sans groupe' : `Groupe ${jugador.grupo}`} ·
-						{jugador.partidos} match{jugador.partidos > 1 ? 's' : ''} · dernier le
-						{fechaCorta(jugador.ultimoPartido)}
-					</span>
+				<div class="con-avatar">
+					<Avatar nombre={jugador.nombre} destacado={soyYo} />
+					<div class="jugador">
+						<span class="nombre">
+							{jugador.nombre}
+							{#if soyYo}<span class="tu">(toi)</span>{/if}
+						</span>
+						<span class="detalle">
+							{jugador.grupo === null ? 'Sans groupe' : `Groupe ${jugador.grupo}`} ·
+							{jugador.partidos} match{jugador.partidos > 1 ? 's' : ''} · dernier le
+							{fechaCorta(jugador.ultimoPartido)}
+						</span>
+					</div>
 				</div>
 				<span class="nivel">
 					<span class="rating">{Math.round(jugador.rating)}</span>
@@ -196,5 +208,11 @@
 
 	.rd {
 		font-size: var(--texto-pequeno);
+	}
+	.con-avatar {
+		display: flex;
+		align-items: center;
+		gap: var(--espacio-3);
+		min-width: 0;
 	}
 </style>

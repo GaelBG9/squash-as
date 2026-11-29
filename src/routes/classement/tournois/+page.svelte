@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { navigating } from '$app/state';
+	import Avatar from '#lib/componentes/Avatar.svelte';
+	import ListaVacia from '#lib/componentes/ListaVacia.svelte';
 	import PestanasClasificacion from '#lib/componentes/PestanasClasificacion.svelte';
 	import { leerFiltroTemporada } from '#lib/clasificacion-torneos.ts';
 	import type { PageProps } from './$types';
@@ -52,23 +54,30 @@
 {#if !data.clasificacion.ok}
 	<p class="aviso" role="alert">{data.clasificacion.error}</p>
 {:else if data.clasificacion.datos.length === 0}
-	<p class="texto-suave">
-		Aucun tableau de tournoi n’a encore été généré pour la saison {data.temporada}.
-	</p>
+	<div class="tarjeta">
+		<ListaVacia
+			icono="torneos"
+			titulo="Pas encore de points"
+			texto="Aucun tableau de tournoi n’a encore été généré pour la saison {data.temporada}."
+		/>
+	</div>
 {:else}
 	<ol class="lista">
 		{#each data.clasificacion.datos as jugador (jugador.id)}
 			{@const soyYo = jugador.id === data.idUsuario}
 			<li class={['tarjeta', 'puesto', { yo: soyYo }]} aria-current={soyYo ? 'true' : undefined}>
 				<span class="numero" aria-label="Position {jugador.puesto}">{jugador.puesto}</span>
-				<div class="jugador">
-					<span class="nombre">
-						{jugador.nombre}
-						{#if soyYo}<span class="tu">(toi)</span>{/if}
-					</span>
-					<span class="detalle">
-						{jugador.torneos} tournoi{jugador.torneos > 1 ? 's' : ''}
-					</span>
+				<div class="con-avatar">
+					<Avatar nombre={jugador.nombre} destacado={soyYo} />
+					<div class="jugador">
+						<span class="nombre">
+							{jugador.nombre}
+							{#if soyYo}<span class="tu">(toi)</span>{/if}
+						</span>
+						<span class="detalle">
+							{jugador.torneos} tournoi{jugador.torneos > 1 ? 's' : ''}
+						</span>
+					</div>
 				</div>
 				<span class="puntos">
 					<span class="cifra">{jugador.puntos}</span>
@@ -184,5 +193,11 @@
 		font-size: 1.25rem;
 		font-weight: 700;
 		color: var(--color-acento);
+	}
+	.con-avatar {
+		display: flex;
+		align-items: center;
+		gap: var(--espacio-3);
+		min-width: 0;
 	}
 </style>
