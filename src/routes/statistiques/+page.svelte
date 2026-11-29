@@ -1,7 +1,9 @@
 <script lang="ts">
 	import Avatar from '#lib/componentes/Avatar.svelte';
+	import EstadisticasDetalladas from '#lib/componentes/EstadisticasDetalladas.svelte';
+	import Grafica from '#lib/componentes/Grafica.svelte';
 	import ListaVacia from '#lib/componentes/ListaVacia.svelte';
-	import TarjetaEstadisticas from '#lib/componentes/TarjetaEstadisticas.svelte';
+	import { porcentaje } from '#lib/estadisticas.ts';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
@@ -20,7 +22,7 @@
 
 {#if !data.jugadores.ok}
 	<p class="aviso" role="alert">{data.jugadores.error}</p>
-{:else if data.jugadores.datos.length === 0}
+{:else if !data.yo && data.jugadores.datos.length === 0}
 	<div class="tarjeta">
 		<ListaVacia
 			icono="estadisticas"
@@ -31,31 +33,66 @@
 		</ListaVacia>
 	</div>
 {:else}
-	<ul class="lista">
-		{#each data.jugadores.datos as jugador (jugador.id)}
-			{@const soyYo = jugador.id === data.idUsuario}
-			<li class={['tarjeta', 'jugador', { yo: soyYo }]} aria-current={soyYo ? 'true' : undefined}>
-				<div class="quien">
-					<Avatar nombre={jugador.nombre} destacado={soyYo} />
-					<h2 class="nombre">
-						{jugador.nombre}
-						{#if soyYo}<span class="tu">(toi)</span>{/if}
-					</h2>
-				</div>
-				<TarjetaEstadisticas estadisticas={jugador.estadisticas} />
-			</li>
-		{/each}
-	</ul>
+	<section class="seccion" aria-labelledby="mias">
+		<h2 id="mias">Mes statistiques</h2>
+		{#if data.yo}
+			<EstadisticasDetalladas estadisticas={data.yo.estadisticas} evolucion={data.yo.evolucion} />
+		{:else}
+			<div class="tarjeta">
+				<ListaVacia
+					icono="estadisticas"
+					titulo="Pas encore de match confirmé"
+					texto="Tes courbes apparaîtront dès ton premier match confirmé."
+				>
+					<a class="boton-enlace" href={resolve('/matchs/nouveau')}>Enregistrer un match</a>
+				</ListaVacia>
+			</div>
+		{/if}
+	</section>
+
+	{#if data.jugadores.datos.length > 0}
+		<section class="seccion" aria-labelledby="otros">
+			<h2 id="otros">Les autres joueurs</h2>
+			<ul class="lista">
+				{#each data.jugadores.datos as jugador (jugador.id)}
+					{@const e = jugador.estadisticas}
+					<li>
+						<a class="tarjeta fila" href={resolve('/statistiques/[id]', { id: jugador.id })}>
+							<Avatar nombre={jugador.nombre} />
+							<span class="nombre">{jugador.nombre}</span>
+							<span class="curva">
+								<Grafica
+									puntos={jugador.curva}
+									descripcion="Évolution du rating de {jugador.nombre}"
+									alto={24}
+									mini
+								/>
+							</span>
+							<span class="pct">
+								{porcentaje(e.victorias, e.partidos) ?? 0} %
+								<span class="solo-lector">de victoires sur {e.partidos} matchs</span>
+							</span>
+							<span class="flecha" aria-hidden="true">›</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 {/if}
 
 <style>
-	.bloque {
+	.bloque,
+	.seccion {
 		display: grid;
 		gap: var(--espacio-2);
 	}
 
-	.texto-suave,
-	.tu {
+	.seccion h2 {
+		font-size: var(--texto-grande);
+	}
+
+	.texto-suave {
 		color: var(--color-texto-suave);
 	}
 
@@ -67,30 +104,38 @@
 		list-style: none;
 	}
 
-	.jugador {
-		display: grid;
-		gap: var(--espacio-3);
-	}
-
-	.quien {
+	.fila {
 		display: flex;
 		align-items: center;
 		gap: var(--espacio-3);
-		min-width: 0;
-	}
-
-	.jugador.yo {
-		box-shadow: inset 4px 0 0 var(--color-punto);
+		min-height: var(--altura-toque);
+		padding: var(--espacio-3) var(--espacio-4);
+		text-decoration: none;
 	}
 
 	.nombre {
-		margin: 0;
-		font-size: var(--texto-normal);
+		flex: 1;
+		min-width: 0;
 		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 
-	.tu {
-		font-weight: 400;
+	.curva {
+		flex: none;
+		width: 72px;
+	}
+
+	.pct {
+		flex: none;
+		min-width: 3.2rem;
+		text-align: right;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.flecha {
+		color: var(--color-texto-suave);
+		font-size: 1.4rem;
+		line-height: 1;
 	}
 </style>

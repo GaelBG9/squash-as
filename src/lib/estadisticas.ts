@@ -11,6 +11,9 @@ export type FilaPartidoEstadisticas = {
 	juegos: { puntos_a: number; puntos_b: number }[];
 };
 
+/** Un partido confirmado con su id y su fecha (para las gráficas de evolución, 2.12). */
+export type FilaPartidoFechada = FilaPartidoEstadisticas & { id: number; fecha: string };
+
 /** Estadísticas de un jugador (historia 7), contando solo partidos confirmados (R1). */
 export type Estadisticas = {
 	partidos: number;
@@ -138,19 +141,16 @@ export function textoPartidos(e: Estadisticas): string {
 export async function leerPartidosConfirmados(
 	cliente: ClienteSupabase,
 	idJugador?: string
-): Promise<Resultado<FilaPartidoEstadisticas[]>> {
+): Promise<Resultado<FilaPartidoFechada[]>> {
 	try {
 		let consulta = cliente
 			.from('partidos')
 			// Sigue la clave foránea juegos → partidos.
-			.select('jugador_a, jugador_b, ganador, juegos(puntos_a, puntos_b)')
+			.select('id, fecha, jugador_a, jugador_b, ganador, juegos(puntos_a, puntos_b)')
 			.eq('estado', 'confirmado');
-		// El id viene de la sesión (un uuid), no de lo que escribe el usuario.
+		// El id es un uuid: de la sesión, o de la URL ya comprobado con `esIdJugador`.
 		if (idJugador) consulta = consulta.or(`jugador_a.eq.${idJugador},jugador_b.eq.${idJugador}`);
-		const { data, error } = await consulta.overrideTypes<
-			FilaPartidoEstadisticas[],
-			{ merge: false }
-		>();
+		const { data, error } = await consulta.overrideTypes<FilaPartidoFechada[], { merge: false }>();
 		if (error) {
 			return { ok: false, error: `Impossible de lire les statistiques : ${error.message}` };
 		}
