@@ -69,15 +69,12 @@ Cada tarea cabe en una conversación, es vertical (datos + lógica + tests + int
       Criterio: un jugador con 3 partidos confirmados, 2 ganados, ve "2 victoires / 1 défaite - 67 %", además de juegos y puntos ganados/perdidos; los partidos pendientes o rechazados no cuentan (R1).
       Nota: tus estadísticas salen en Accueil y las de todos en `/statistiques`. Un empate cuenta como partido jugado en el porcentaje (R12).
       Nota: apareció en la 2.6. Supabase devuelve como mucho 1000 filas por consulta, y `/statistiques` lee todos los partidos confirmados de una vez: cuando el club se acerque a 1000 partidos, leerlos por páginas o calcular las estadísticas en SQL.
-- [x] 2.6b Pulir la interfaz (hacer antes de 2.7: la interfaz se siente básica y vacía)
+- [x] 2.6b Pulir la interfaz (la interfaz se sentía básica y vacía)
       Criterio: empezar con maquetas para elegir, como en la 0.7. Accueil es un panel con tu puesto en las dos clasificaciones, los partidos que esperan tu confirmación y tus estadísticas en cifras grandes; cada lista vacía explica qué pasa y, si se puede, ofrece la acción (« Aucun match » + « Enregistrer un match »); las listas de jugadores llevan avatar con iniciales; victorias y derrotas tienen su color; el menú lleva iconos. Todo sigue funcionando en móvil, en modo oscuro y con "reducir movimiento".
       Nota: sin funcionalidades nuevas ni dependencias sin preguntar (iconos en SVG dentro del repo). La gráfica de evolución del rating queda como tarea aparte (2.12).
 - [x] 2.6c Nuevos colores del modo oscuro
       Criterio: en modo oscuro, fondos gris neutro (estilo « Ardoise »), el verde solo para el acento y las victorias; textos legibles en todas las páginas, también en la página de error.
       Nota: pedido por Gaël al ver la 2.6b (el modo oscuro, todo en verde, no le gustaba). El modo claro no cambia.
-- [ ] 2.7 Emparejamiento automático de los jueves (admin)
-      Criterio: el admin marca a los presentes y genera los partidos: cada jugador recibe exactamente un rival de su mismo grupo, con el rating más cercano posible; si un grupo es impar, un jugador de ese grupo elegido al azar descansa (R22).
-      Nota: la lista de presentes no se guarda tras generar los partidos (el control de asistencia está excluido, sección 3 del cahier).
 - [ ] 2.8 Arbitraje en directo: marcador punto a punto
       Criterio: cualquier jugador conectado abre un marcador para dos jugadores y un formato, apunta cada punto y puede deshacer el último; con 10-10 el juego no termina con 11-10 sino con 12-10; al terminar el partido se registra como "pendiente" con todos sus juegos y sigue el circuito normal de confirmación; si arbitra un tercero, cualquiera de los dos jugadores puede confirmarlo o rechazarlo (R23).
       Nota: el marcador vive solo en el móvil del árbitro (nadie más lo ve en directo); decidir al empezar si se guarda en el navegador para no perderlo al recargar la página.
@@ -98,3 +95,4 @@ Cada tarea cabe en una conversación, es vertical (datos + lógica + tests + int
 
 - Guía let / no let / stroke, planificador de clases.
 - Ver el marcador de un partido arbitrado en directo desde otro móvil (Supabase Realtime).
+- Emparejamiento automático de los jueves (admin), antes tarea 2.7, aplazada por Gaël: el admin marca a los presentes y cada jugador recibe un rival de su mismo grupo con el rating más cercano posible; si un grupo es impar, uno elegido al azar descansa (R22). Idea: sin guardar nada en la base de datos, ordenar por rating y emparejar a los vecinos.
