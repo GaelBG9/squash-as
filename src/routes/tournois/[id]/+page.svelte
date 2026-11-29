@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import Avatar from '#lib/componentes/Avatar.svelte';
 	import Boton from '#lib/componentes/Boton.svelte';
 	import Seleccion from '#lib/componentes/Seleccion.svelte';
 	import {
@@ -180,7 +181,10 @@
 			<ul class="lista">
 				{#each torneo.inscritos as jugador (jugador.id)}
 					<li class="tarjeta inscrito">
-						<span class="nombre">{jugador.nombre}</span>
+						<span class="con-avatar">
+							<Avatar nombre={jugador.nombre} />
+							<span class="nombre">{jugador.nombre}</span>
+						</span>
 						{#if data.esAdmin && !generado}
 							<form method="POST" action="?/desinscrire" use:enhance={trabajando(jugador.id)}>
 								<input type="hidden" name="jugador" value={jugador.id} />
@@ -426,5 +430,11 @@
 		justify-self: start;
 		font-size: 0.85rem;
 		color: var(--color-texto-suave);
+	}
+	.con-avatar {
+		display: flex;
+		align-items: center;
+		gap: var(--espacio-3);
+		min-width: 0;
 	}
 </style>
