@@ -46,7 +46,8 @@
 
 	/**
 	 * Qué enseñar en un cruce entre dos jugadores: su partido (confirmado o pendiente),
-	 * el botón para registrarlo si juego yo, o "À jouer".
+	 * o "À jouer" con el botón para arbitrarlo (cualquiera, R23) y, si juego yo, el de
+	 * registrarlo a mano.
 	 */
 	function situacion(cruce: Cruce) {
 		const { arriba, abajo } = cruce;
@@ -67,7 +68,7 @@
 				: abajo.jugador.id === data.yo
 					? arriba.jugador.id
 					: null;
-		return rival ? { tipo: 'registrar' as const, rival } : { tipo: 'por_jugar' as const };
+		return { tipo: 'por_jugar' as const, rival, a: arriba.jugador.id, b: abajo.jugador.id };
 	}
 
 	const puedeGenerar = $derived((torneo?.inscritos.length ?? 0) >= MIN_INSCRITOS);
@@ -128,6 +129,12 @@
 	{#if data.recienRegistrado}
 		<p class="confirmacion" role="status" in:fly={{ y: -8, duration: duracion(200) }}>
 			Match enregistré. Ton adversaire doit maintenant le confirmer.
+		</p>
+	{/if}
+
+	{#if data.recienArbitrado}
+		<p class="confirmacion" role="status" in:fly={{ y: -8, duration: duracion(200) }}>
+			Match enregistré. Il attend la confirmation d’un des deux joueurs.
 		</p>
 	{/if}
 
@@ -300,15 +307,24 @@
 						<span class="etiqueta-cruce">{s.texto}</span>
 					{:else if s?.tipo === 'pendiente'}
 						<span class="etiqueta-cruce">En attente de confirmation</span>
-					{:else if s?.tipo === 'registrar'}
-						<a
-							class="boton-enlace"
-							href="{resolve('/matchs/nouveau')}?tournoi={idTorneo}&adversaire={s.rival}"
-						>
-							Enregistrer le résultat
-						</a>
-					{:else if cruce.estado === 'partido'}
+					{:else if s?.tipo === 'por_jugar'}
 						<span class="etiqueta-cruce">À jouer</span>
+						<div class="acciones-cruce">
+							<a
+								class="boton-enlace"
+								href="{resolve('/arbitrage')}?tournoi={idTorneo}&a={s.a}&b={s.b}"
+							>
+								Arbitrer
+							</a>
+							{#if s.rival}
+								<a
+									class="boton-enlace secundario"
+									href="{resolve('/matchs/nouveau')}?tournoi={idTorneo}&adversaire={s.rival}"
+								>
+									Enregistrer le résultat
+								</a>
+							{/if}
+						</div>
 					{:else if cruce.estado === 'exento'}
 						<span class="etiqueta-cruce">Qualifié d’office</span>
 					{/if}
@@ -424,6 +440,24 @@
 		color: var(--color-acento-texto);
 		font-weight: 600;
 		text-decoration: none;
+	}
+
+	.acciones-cruce {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+		gap: var(--espacio-2);
+	}
+
+	.acciones-cruce .boton-enlace {
+		margin-top: 0;
+		padding: 0 var(--espacio-3);
+		text-align: center;
+	}
+
+	.boton-enlace.secundario {
+		background: var(--color-superficie);
+		color: var(--color-texto);
+		box-shadow: inset 0 0 0 1px var(--color-borde);
 	}
 
 	.etiqueta-cruce {

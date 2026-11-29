@@ -7,24 +7,60 @@ const ID_ARBITRO = '00000000-0000-4000-8000-0000000011e1';
 const ID_A = '00000000-0000-4000-8000-0000000011e2';
 const ID_B = '00000000-0000-4000-8000-0000000011e3';
 
-/** Cliente falso: apunta las llamadas a `rpc` y responde con `respuestaRpc`. */
-function clienteFalso(respuestaRpc: { data: unknown; error: { message: string } | null }) {
+const JUGADOR_A = { id: ID_A, nombre: 'Jugador Prueba A' };
+const JUGADOR_B = { id: ID_B, nombre: 'Jugador Prueba B' };
+const ID_C = '00000000-0000-4000-8000-0000000011e4';
+
+/** Torneo de prueba: A y B se enfrentan en la primera semifinal; C, en la otra. */
+const TORNEO = {
+	id: 7,
+	nombre: 'Open de printemps',
+	fecha: '2027-03-15',
+	temporada: '2026-2027',
+	inscripciones: []
+};
+const PLAZAS = [
+	{ cuadro: 'principal', ronda: 3, posicion: 1, jugador: JUGADOR_A },
+	{ cuadro: 'principal', ronda: 3, posicion: 2, jugador: JUGADOR_B },
+	{ cuadro: 'principal', ronda: 3, posicion: 3, jugador: { id: ID_C, nombre: 'Jugador Prueba C' } }
+];
+
+type Tablas = { torneos?: unknown; cuadros?: unknown[]; partidos?: unknown[] };
+
+/**
+ * Cliente falso: cada tabla responde con sus filas (`jugadores`: A y B; las demás,
+ * las de `tablas`). Apunta las llamadas a `rpc` y responde con `respuestaRpc`.
+ */
+function clienteFalso(
+	respuestaRpc: { data: unknown; error: { message: string } | null },
+	tablas: Tablas = {}
+) {
 	const llamadasRpc: unknown[][] = [];
+	const filas: Record<string, unknown> = {
+		jugadores: [JUGADOR_A, JUGADOR_B],
+		torneos: 'torneos' in tablas ? tablas.torneos : TORNEO,
+		cuadros: tablas.cuadros ?? PLAZAS,
+		partidos: tablas.partidos ?? []
+	};
+	let tabla = '';
 	const consulta: Record<string, (...argumentos: unknown[]) => unknown> = {};
-	for (const metodo of ['from', 'select', 'order']) consulta[metodo] = () => consulta;
-	consulta.overrideTypes = () =>
-		Promise.resolve({
-			data: [
-				{ id: ID_A, nombre: 'Jugador Prueba A' },
-				{ id: ID_B, nombre: 'Jugador Prueba B' }
-			],
-			error: null
-		});
+	for (const metodo of ['select', 'order', 'eq', 'maybeSingle']) consulta[metodo] = () => consulta;
+	consulta.from = (nombre) => {
+		tabla = String(nombre);
+		return consulta;
+	};
+	consulta.overrideTypes = () => Promise.resolve({ data: filas[tabla], error: null });
 	consulta.rpc = (...argumentos) => {
 		llamadasRpc.push(argumentos);
 		return Promise.resolve(respuestaRpc);
 	};
 	return { cliente: consulta as unknown as ClienteSupabase, llamadasRpc };
+}
+
+/** Llama a `load` con la URL `/arbitrage` + `busqueda`. */
+function cargar(cliente: ClienteSupabase, busqueda: string) {
+	const evento = { locals: locals(cliente), url: new URL(`http://localhost/arbitrage${busqueda}`) };
+	return load(evento as unknown as Parameters<typeof load>[0]);
 }
 
 function locals(cliente: ClienteSupabase | null, conectado = true): App.Locals {
@@ -83,6 +119,90 @@ describe('página de arbitraje: carga', () => {
 			recienRegistrado: true,
 			jugadores: { ok: true, datos: [{ id: ID_A }, { id: ID_B }] }
 		});
+	});
+});
+
+describe('página de arbitraje: partido de un cuadro (2.8b)', () => {
+	it('los dos jugadores del cruce, el torneo y la ronda', async () => {
+		const { cliente } = clienteFalso({ data: null, error: null });
+		expect(await cargar(cliente, `?tournoi=7&a=${ID_A}&b=${ID_B}`)).toEqual({
+			torneo: {
+				ok: true,
+				datos: {
+					id: 7,
+					nombre: 'Open de printemps',
+					ronda: 'Demi-finales',
+					jugadorA: JUGADOR_A,
+					jugadorB: JUGADOR_B
+				}
+			},
+			jugadores: null,
+			recienRegistrado: false
+		});
+	});
+
+	it('dos jugadores que no se enfrentan en el cuadro: error', async () => {
+		const { cliente } = clienteFalso({ data: null, error: null });
+		expect(await cargar(cliente, `?tournoi=7&a=${ID_A}&b=${ID_C}`)).toMatchObject({
+			torneo: {
+				ok: false,
+				error: 'Ces joueurs ne s’affrontent pas dans le tableau de ce tournoi.'
+			}
+		});
+	});
+
+	it('un cruce ya registrado (pendiente) no se arbitra; uno rechazado sí', async () => {
+		const partido = { id: 3, jugador_a: ID_B, jugador_b: ID_A, ganador: ID_B, juegos: [] };
+		const pendiente = clienteFalso(
+			{ data: null, error: null },
+			{ partidos: [{ ...partido, estado: 'pendiente' }] }
+		);
+		expect(await cargar(pendiente.cliente, `?tournoi=7&a=${ID_A}&b=${ID_B}`)).toMatchObject({
+			torneo: { ok: false, error: 'Ce match du tableau est déjà enregistré.' }
+		});
+		const rechazado = clienteFalso(
+			{ data: null, error: null },
+			{ partidos: [{ ...partido, estado: 'rechazado' }] }
+		);
+		expect(await cargar(rechazado.cliente, `?tournoi=7&a=${ID_A}&b=${ID_B}`)).toMatchObject({
+			torneo: { ok: true }
+		});
+	});
+
+	it('torneo que no existe o id ilegible: error', async () => {
+		const { cliente } = clienteFalso({ data: null, error: null }, { torneos: null });
+		expect(await cargar(cliente, `?tournoi=7&a=${ID_A}&b=${ID_B}`)).toMatchObject({
+			torneo: { ok: false, error: 'Tournoi introuvable.' }
+		});
+		expect(await cargar(cliente, `?tournoi=abc&a=${ID_A}&b=${ID_B}`)).toMatchObject({
+			torneo: { ok: false, error: 'Tournoi introuvable.' }
+		});
+	});
+
+	it('registra el partido en el torneo y vuelve al cuadro', async () => {
+		const { cliente, llamadasRpc } = clienteFalso({ data: 11, error: null });
+		const respuesta = await enviar({ ...PARTIDO, torneo: '7' }, locals(cliente));
+		expect(respuesta).toMatchObject({ status: 303, location: '/tournois/7?arbitre' });
+		expect(llamadasRpc[0]).toEqual([
+			'registrar_partido_arbitrado',
+			expect.objectContaining({ p_jugador_a: ID_A, p_jugador_b: ID_B, p_torneo: 7 })
+		]);
+	});
+
+	it('un partido de torneo no puede ser en formato libre, ni con un torneo ilegible', async () => {
+		const { cliente, llamadasRpc } = clienteFalso({ data: 1, error: null });
+		const libre = await enviar(
+			{ ...PARTIDO, torneo: '7', formato: 'libre', puntos: seguidos('a', 11) },
+			locals(cliente)
+		);
+		expect(libre).toMatchObject({
+			status: 400,
+			data: { error: 'Un match de tournoi se joue au meilleur des 3 ou des 5 jeux.' }
+		});
+		expect(await enviar({ ...PARTIDO, torneo: 'x' }, locals(cliente))).toMatchObject({
+			status: 400
+		});
+		expect(llamadasRpc).toEqual([]);
 	});
 });
 

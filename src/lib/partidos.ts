@@ -119,6 +119,8 @@ export type DatosArbitraje = {
 	jugadorB: string;
 	formato: Formato;
 	juegos: Juego[];
+	/** Partido de un cuadro (R19, tarea 2.8b); sin él, es un entrenamiento. */
+	torneo?: number;
 };
 
 /**
@@ -127,14 +129,15 @@ export type DatosArbitraje = {
  */
 export async function registrarPartidoArbitrado(
 	cliente: ClienteSupabase,
-	{ jugadorA, jugadorB, formato, juegos }: DatosArbitraje
+	{ jugadorA, jugadorB, formato, juegos, torneo }: DatosArbitraje
 ): Promise<Resultado<number>> {
 	try {
 		const { data, error } = (await cliente.rpc('registrar_partido_arbitrado', {
 			p_jugador_a: jugadorA,
 			p_jugador_b: jugadorB,
 			p_formato: formato,
-			p_juegos: juegos.map(({ a, b }) => ({ a, b }))
+			p_juegos: juegos.map(({ a, b }) => ({ a, b })),
+			...(torneo === undefined ? {} : { p_torneo: torneo })
 		})) as { data: number | null; error: { message: string } | null };
 		if (error) return { ok: false, error: `Impossible d’enregistrer le match : ${error.message}` };
 		return { ok: true, datos: Number(data) };

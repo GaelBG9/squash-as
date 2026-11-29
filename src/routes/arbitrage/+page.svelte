@@ -10,6 +10,7 @@
 		apuntarPunto,
 		calcularMarcador,
 		deshacerPunto,
+		esMismoPartido,
 		leerGuardado,
 		puntosATexto,
 		textoGuardado,
@@ -23,7 +24,22 @@
 
 	let { data, form }: PageProps = $props();
 
-	const jugadores = $derived(data.jugadores.ok ? data.jugadores.datos : []);
+	// Partido de un cuadro (tarea 2.8b): jugadores fijados y nunca en formato libre (R19).
+	const torneo = $derived(data.torneo?.ok ? data.torneo.datos : null);
+	const jugadores = $derived(
+		torneo ? [torneo.jugadorA, torneo.jugadorB] : data.jugadores?.ok ? data.jugadores.datos : []
+	);
+	const errorCarga = $derived(
+		data.torneo && !data.torneo.ok
+			? data.torneo.error
+			: data.jugadores && !data.jugadores.ok
+				? data.jugadores.error
+				: null
+	);
+	const formatos = $derived(torneo ? FORMATOS.filter((f) => f !== 'libre') : FORMATOS);
+	const volverA = $derived(
+		torneo ? resolve('/tournois/[id]', { id: String(torneo.id) }) : resolve('/matchs')
+	);
 	const nombre = (id: string) => jugadores.find((j) => j.id === id)?.nombre ?? 'Joueur inconnu';
 
 	// Paso 1: elección de los jugadores y del formato.
@@ -31,6 +47,8 @@
 	let eleccionB = $state('');
 	let eleccionFormato = $state<Formato>('mejor_de_3');
 	let errorEleccion = $state<string | null>(null);
+	/** Otro partido a medias guardado en el navegador (al llegar desde el cuadro). */
+	let otroGuardado = $state<PartidoArbitrado | null>(null);
 
 	// Paso 2: el partido que se está arbitrando (`null` mientras se elige).
 	let partido = $state<PartidoArbitrado | null>(null);
@@ -80,12 +98,38 @@
 		} catch {
 			guardado = null;
 		}
+		if (!guardado) return;
+		if (torneo) {
+			// Desde el cuadro: se retoma solo si es este mismo partido.
+			const este = {
+				jugadorA: torneo.jugadorA.id,
+				jugadorB: torneo.jugadorB.id,
+				torneo: torneo.id
+			};
+			if (esMismoPartido(guardado, este)) partido = guardado;
+			else if (guardado.puntos.length > 0) otroGuardado = guardado;
+			return;
+		}
 		// Solo se retoma si los dos jugadores siguen existiendo.
 		const ids = new Set(jugadores.map((j) => j.id));
-		if (guardado && ids.has(guardado.jugadorA) && ids.has(guardado.jugadorB)) partido = guardado;
+		if (ids.has(guardado.jugadorA) && ids.has(guardado.jugadorB)) partido = guardado;
 	});
 
 	function empezar() {
+		if (torneo) {
+			const aviso = 'Un autre match est en cours d’arbitrage. L’abandonner ?';
+			if (otroGuardado && !confirm(aviso)) return;
+			otroGuardado = null;
+			partido = {
+				jugadorA: torneo.jugadorA.id,
+				jugadorB: torneo.jugadorB.id,
+				formato: eleccionFormato === 'libre' ? 'mejor_de_3' : eleccionFormato,
+				puntos: [],
+				torneo: torneo.id
+			};
+			guardar(partido);
+			return;
+		}
 		if (!eleccionA || !eleccionB) {
 			errorEleccion = 'Choisis les deux joueurs.';
 			return;
@@ -118,8 +162,8 @@
 </svelte:head>
 
 <section class="bloque" aria-labelledby="titulo">
-	<p class="etiqueta">Matchs</p>
-	<h1 id="titulo">Arbitrer un match</h1>
+	<p class="etiqueta">{torneo ? `${torneo.nombre} · ${torneo.ronda}` : 'Matchs'}</p>
+	<h1 id="titulo">{torneo ? 'Arbitrer un match de tournoi' : 'Arbitrer un match'}</h1>
 	{#if !partido}
 		<p class="texto-suave">
 			Compte les points sur ton téléphone. À la fin, le match est enregistré et l’un des deux
@@ -138,8 +182,11 @@
 	<p class="aviso">Le tableau de marque a besoin de JavaScript pour fonctionner.</p>
 </noscript>
 
-{#if !data.jugadores.ok}
-	<p class="aviso" role="alert">{data.jugadores.error}</p>
+{#if errorCarga}
+	<p class="aviso" role="alert">{errorCarga}</p>
+	{#if data.torneo}
+		<a class="volver" href={resolve('/tournois')}>Voir les tournois</a>
+	{/if}
 {:else if jugadores.length < 2}
 	<p class="aviso" role="alert">Il faut au moins deux joueurs inscrits pour arbitrer un match.</p>
 {:else if !partido || !marcador}
@@ -154,27 +201,35 @@
 		{#if errorEleccion}
 			<p class="aviso" role="alert">{errorEleccion}</p>
 		{/if}
-		<Seleccion
-			id="jugador-a"
-			etiqueta="Joueur 1"
-			textoVacio="Choisis un joueur"
-			required
-			bind:value={eleccionA}
-			opciones={jugadores.map((j) => ({ valor: j.id, texto: j.nombre }))}
-		/>
-		<Seleccion
-			id="jugador-b"
-			etiqueta="Joueur 2"
-			textoVacio="Choisis un joueur"
-			required
-			bind:value={eleccionB}
-			opciones={jugadores
-				.filter((j) => j.id !== eleccionA)
-				.map((j) => ({ valor: j.id, texto: j.nombre }))}
-		/>
+		{#if torneo}
+			<p class="cara-a-cara">
+				<span>{torneo.jugadorA.nombre}</span>
+				<span class="contra" aria-label="contre">–</span>
+				<span>{torneo.jugadorB.nombre}</span>
+			</p>
+		{:else}
+			<Seleccion
+				id="jugador-a"
+				etiqueta="Joueur 1"
+				textoVacio="Choisis un joueur"
+				required
+				bind:value={eleccionA}
+				opciones={jugadores.map((j) => ({ valor: j.id, texto: j.nombre }))}
+			/>
+			<Seleccion
+				id="jugador-b"
+				etiqueta="Joueur 2"
+				textoVacio="Choisis un joueur"
+				required
+				bind:value={eleccionB}
+				opciones={jugadores
+					.filter((j) => j.id !== eleccionA)
+					.map((j) => ({ valor: j.id, texto: j.nombre }))}
+			/>
+		{/if}
 		<fieldset class="formatos">
 			<legend>Format</legend>
-			{#each FORMATOS as formato (formato)}
+			{#each formatos as formato (formato)}
 				<label class="opcion">
 					<input type="radio" name="formato" value={formato} bind:group={eleccionFormato} />
 					{textoFormato(formato)}
@@ -182,7 +237,7 @@
 			{/each}
 		</fieldset>
 		<Boton type="submit">Commencer le match</Boton>
-		<a class="volver" href={resolve('/matchs')}>Annuler</a>
+		<a class="volver" href={volverA}>Annuler</a>
 	</form>
 {:else}
 	<!-- Paso 2: el marcador -->
@@ -249,6 +304,9 @@
 				<input type="hidden" name="jugador_b" value={partido.jugadorB} />
 				<input type="hidden" name="formato" value={partido.formato} />
 				<input type="hidden" name="puntos" value={puntosATexto(partido.puntos)} />
+				{#if partido.torneo !== undefined}
+					<input type="hidden" name="torneo" value={partido.torneo} />
+				{/if}
 				<Boton type="submit" cargando={enviando}>
 					{enviando ? 'Enregistrement…' : 'Enregistrer le match'}
 				</Boton>
@@ -330,6 +388,25 @@
 		width: 20px;
 		height: 20px;
 		accent-color: var(--color-acento);
+	}
+
+	.cara-a-cara {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--espacio-2);
+		margin: 0;
+		padding: var(--espacio-4);
+		border-radius: var(--radio-tarjeta);
+		background: var(--color-superficie);
+		box-shadow: inset 0 0 0 1px var(--color-borde);
+		font-weight: 600;
+		text-align: center;
+		overflow-wrap: anywhere;
+	}
+
+	.contra {
+		color: var(--color-texto-suave);
 	}
 
 	.formato,
