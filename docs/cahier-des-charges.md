@@ -13,7 +13,6 @@ Una aplicación web simple, moderna y usable desde el móvil que centralice:
 - dos clasificaciones (torneos y nivel Glicko-2),
 - la organización de los torneos con cuadros de 16,
 - las estadísticas de cada jugador,
-- el emparejamiento automático de los jueves,
 - un marcador para arbitrar partidos en directo.
 
 ## 3. Alcance
@@ -27,7 +26,6 @@ Una aplicación web simple, moderna y usable desde el móvil que centralice:
 - Clasificación de nivel con Glicko-2 (torneos y entrenamientos).
 - Organización de torneos con cuadros de 16.
 - Estadísticas por jugador.
-- Emparejamiento automático para la clase de los jueves.
 - Arbitraje en directo (marcador punto a punto en el móvil del árbitro).
 
 ### Excluido de la V1 (posibles proyectos futuros)
@@ -35,6 +33,7 @@ Una aplicación web simple, moderna y usable desde el móvil que centralice:
 - Guía de decisiones let / no let / stroke.
 - Planificador de clases con ejercicios.
 - Ver en directo, desde otro móvil, el marcador de un partido arbitrado.
+- Emparejamiento automático para la clase de los jueves (aplazado: ver R22).
 
 ### Excluido definitivamente
 
@@ -43,7 +42,7 @@ Una aplicación web simple, moderna y usable desde el móvil que centralice:
 ## 4. Usuarios y roles
 
 - **Jugador**: cualquier persona con cuenta Google puede conectarse y obtiene este rol automáticamente.
-- **Administrador**: Gaël (responsable del proyecto). Gestiona miembros y torneos, genera los emparejamientos de los jueves y puede anular partidos.
+- **Administrador**: Gaël (responsable del proyecto). Gestiona miembros y torneos y puede anular partidos.
 
 ## 5. Funcionalidades (historias de usuario)
 
@@ -59,7 +58,7 @@ Una aplicación web simple, moderna y usable desde el móvil que centralice:
 5. Como administrador, quiero crear un torneo y generar un cuadro de 16 para organizarlo.
 6. Como jugador, quiero ver la clasificación general de torneos de la temporada.
 7. Como jugador, quiero ver mis estadísticas (partidos, juegos y puntos ganados/perdidos, porcentajes).
-8. Como administrador, quiero generar los emparejamientos del jueves automáticamente para ahorrar tiempo.
+8. (Futuro) Como administrador, quiero generar los emparejamientos del jueves automáticamente para ahorrar tiempo.
 9. Como jugador, quiero arbitrar un partido punto a punto en mi móvil para que el resultado se registre solo al terminar.
 10. Como jugador eliminado en primera ronda de un torneo, quiero jugar un cuadro de consolación para jugar más partidos.
 11. Como administrador, quiero anular un partido confirmado por error para que deje de contar en las clasificaciones.
@@ -103,7 +102,7 @@ RD (rating deviation) = la incertidumbre de Glicko-2 sobre el nivel del jugador.
 - R19. Un partido de torneo se juega al mejor de 3 o de 5 (nunca libre), solo entre dos jugadores que se enfrentan en el cuadro, y cuenta para Glicko-2. Cuando se confirma, el ganador pasa a su plaza de la ronda siguiente. Cada cruce tiene un solo partido: mientras uno está pendiente o confirmado no se puede registrar otro; si se rechaza, se puede volver a registrar. El ganador de la final es el campeón del torneo.
 - R20. Los perdedores de primera ronda del cuadro principal juegan un cuadro de consolación (un exento no entra). El perdedor de cada cruce de primera ronda ocupa la plaza de ese cruce en los cuartos de la consolación; si el cruce tenía un exento, esa plaza es un exento. La consolación solo existe si hay al menos 2 partidos en primera ronda (10 inscritos o más). Sus partidos siguen las reglas de R19 (formato, un solo partido por cruce, el ganador avanza) y tienen su propio ganador, que no es el campeón del torneo. Cuentan para Glicko-2 pero no dan puntos en la clasificación general.
 - R21. Puntos por torneo en la clasificación general: campeón 100, finalista 70, semifinal 50, cuartos 30, primera ronda 10. La clasificación suma los torneos de una temporada. Estos puntos no tienen relación con el rating Glicko-2. Cuenta la ronda más alta a la que llega el jugador en el cuadro principal, aunque llegue por un exento (un cabeza de serie exento que pierde en cuartos tiene 30 puntos). Un torneo en curso ya da los puntos de la ronda alcanzada, que solo pueden subir a medida que se confirman partidos.
-- R22. Emparejamiento de los jueves: el administrador marca a los presentes; cada uno recibe un rival de su mismo grupo con el rating más cercano posible. Si un grupo es impar, un jugador de ese grupo, elegido al azar, descansa. La lista de presentes no se guarda.
+- R22. (Futuro: aplazada, no se desarrolla en la V2) Emparejamiento de los jueves: el administrador marca a los presentes; cada uno recibe un rival de su mismo grupo con el rating más cercano posible. Si un grupo es impar, un jugador de ese grupo, elegido al azar, descansa. La lista de presentes no se guarda.
 - R23. Cualquier jugador conectado puede arbitrar un partido: elige los dos jugadores y el formato, y apunta cada punto (puede deshacer el último). Un juego se gana al llegar a 11 puntos con 2 de ventaja (con 10-10 se sigue hasta 12-10, 13-11...). Al terminar, el partido se registra como "pendiente" con todos sus juegos, registrado por el árbitro. Si el árbitro es uno de los jugadores, confirma el otro (R2); si es un tercero, cualquiera de los dos jugadores puede confirmar o rechazar. Nadie más ve el marcador en directo.
 - R24. El administrador puede anular un partido confirmado: pasa a "anulado", deja de contar en clasificaciones y estadísticas, y los ratings Glicko-2 se recalculan como si no se hubiera jugado.
 - R25. Una temporada va del 1 de septiembre al 31 de agosto, como el curso escolar. La temporada de un torneo se calcula a partir de su fecha (un torneo del 15 de marzo de 2027 es de la temporada 2026-2027); nadie la escribe a mano.
@@ -124,7 +123,7 @@ RD (rating deviation) = la incertidumbre de Glicko-2 sobre el nivel del jugador.
 - Historia 5: con 12 inscritos, los cabezas de serie 1 a 4 están exentos y el cuadro tiene 4 partidos en primera ronda.
 - Historia 6: un jugador campeón de un torneo y semifinalista de otro de la misma temporada tiene 150 puntos.
 - Historia 7: un jugador con 3 partidos confirmados, 2 ganados, ve "2 victorias / 1 derrota - 67 %"; con 2 victorias, 1 empate y 1 derrota ve un 50 %.
-- Historia 8: con un número par de jugadores presentes en cada grupo, cada uno recibe exactamente un rival de su grupo; si un grupo es impar, un jugador de ese grupo descansa.
+- Historia 8 (futuro): con un número par de jugadores presentes en cada grupo, cada uno recibe exactamente un rival de su grupo; si un grupo es impar, un jugador de ese grupo descansa.
 - Historia 9: con 10-10 en un juego arbitrado, el punto siguiente no termina el juego; al terminar, el partido aparece como "pendiente" con todos sus juegos.
 - Historia 10: con 16 inscritos, los 8 perdedores de primera ronda forman el cuadro de consolación; con 12, entran 4 y los otros 4 puestos son exentos; con 9, no hay consolación.
 - Historia 11: tras anular un partido confirmado, los ratings de los dos jugadores vuelven a los que tendrían sin ese partido.
@@ -153,12 +152,13 @@ RD (rating deviation) = la incertidumbre de Glicko-2 sobre el nivel del jugador.
 | Guía let/stroke y planificador fuera de la V1    | Mantener un alcance realista; quedan como proyectos futuros.                                                |
 | Arbitraje en directo en la V2, sin vista en vivo | Útil en los torneos; el resultado sigue pasando por la confirmación. La vista en vivo queda para el futuro. |
 | Cabezas de serie por rating Glicko-2             | Siempre disponible, incluso en el primer torneo de la temporada.                                            |
+| Emparejamiento de los jueves aplazado            | Decisión del responsable del proyecto; queda como proyecto futuro (R22).                                    |
 
 ## 11. Etapas
 
 - **MVP**: login Google, miembros, registro y confirmación de partidos, ranking Glicko-2 (historias 1-4).
-- **V2**: torneos con cuadros de 16 y consolación, clasificación general, estadísticas, emparejamiento de los jueves, arbitraje en directo, anulación de partidos (historias 5-11).
-- **Futuro**: ver el arbitraje en vivo desde otro móvil, guía let/no let/stroke, planificador de clases.
+- **V2**: torneos con cuadros de 16 y consolación, clasificación general, estadísticas, arbitraje en directo, anulación de partidos (historias 5-7 y 9-11).
+- **Futuro**: emparejamiento de los jueves (historia 8), ver el arbitraje en vivo desde otro móvil, guía let/no let/stroke, planificador de clases.
 
 ## 12. Preguntas abiertas
 
