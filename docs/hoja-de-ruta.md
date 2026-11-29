@@ -72,6 +72,9 @@ Cada tarea cabe en una conversación, es vertical (datos + lógica + tests + int
 - [x] 2.6b Pulir la interfaz (hacer antes de 2.7: la interfaz se siente básica y vacía)
       Criterio: empezar con maquetas para elegir, como en la 0.7. Accueil es un panel con tu puesto en las dos clasificaciones, los partidos que esperan tu confirmación y tus estadísticas en cifras grandes; cada lista vacía explica qué pasa y, si se puede, ofrece la acción (« Aucun match » + « Enregistrer un match »); las listas de jugadores llevan avatar con iniciales; victorias y derrotas tienen su color; el menú lleva iconos. Todo sigue funcionando en móvil, en modo oscuro y con "reducir movimiento".
       Nota: sin funcionalidades nuevas ni dependencias sin preguntar (iconos en SVG dentro del repo). La gráfica de evolución del rating queda como tarea aparte (2.12).
+- [x] 2.6c Nuevos colores del modo oscuro
+      Criterio: en modo oscuro, fondos gris neutro (estilo « Ardoise »), el verde solo para el acento y las victorias; textos legibles en todas las páginas, también en la página de error.
+      Nota: pedido por Gaël al ver la 2.6b (el modo oscuro, todo en verde, no le gustaba). El modo claro no cambia.
 - [ ] 2.7 Emparejamiento automático de los jueves (admin)
       Criterio: el admin marca a los presentes y genera los partidos: cada jugador recibe exactamente un rival de su mismo grupo, con el rating más cercano posible; si un grupo es impar, un jugador de ese grupo elegido al azar descansa (R22).
       Nota: la lista de presentes no se guarda tras generar los partidos (el control de asistencia está excluido, sección 3 del cahier).
