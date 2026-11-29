@@ -53,21 +53,22 @@
 }
 
 @media (prefers-color-scheme: dark) {
+	/* Estilo « Ardoise »: fondos gris neutro; el verde solo para el acento y las victorias. */
 	:root {
 		color-scheme: dark;
-		--color-fondo: #0b1b18;
-		--color-superficie: #122823;
-		--color-texto: #e3efeb;
-		--color-texto-suave: #92aba4;
-		--color-acento: #3fb59f;
-		--color-acento-texto: #06201b;
-		--color-acento-suave: #183a33;
-		--color-borde: #24413a;
+		--color-fondo: #141617;
+		--color-superficie: #1e2224;
+		--color-texto: #eceeed;
+		--color-texto-suave: #9aa3a1;
+		--color-acento: #4cc2a8;
+		--color-acento-texto: #062019;
+		--color-acento-suave: #253230;
+		--color-borde: #2e3436;
 		--color-error: #ff8a80;
-		--color-victoria: #3fb59f;
-		--color-empate: #56706a;
+		--color-victoria: #4cc2a8;
+		--color-empate: #5d6563;
 		--color-derrota: #ff8a80;
-		--color-derrota-suave: #4a2422;
+		--color-derrota-suave: #4a2a28;
 	}
 }
 
