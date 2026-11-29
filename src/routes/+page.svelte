@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import Boton from '#lib/componentes/Boton.svelte';
+	import TarjetaEstadisticas from '#lib/componentes/TarjetaEstadisticas.svelte';
 	import { textoGrupo, textoNivel, textoRol } from '#lib/perfil.ts';
 	import type { PageProps } from './$types';
 
@@ -31,6 +33,21 @@
 			<dd>{textoNivel(data.perfil.jugador.rating, data.perfil.jugador.rd)}</dd>
 		</div>
 	</dl>
+	{#if data.estadisticas}
+		<section class="tarjeta bloque" aria-labelledby="mis-estadisticas">
+			<div class="cabecera-bloque">
+				<h2 id="mis-estadisticas" class="etiqueta">Mes statistiques</h2>
+				<a href={resolve('/statistiques')}>Tous les joueurs</a>
+			</div>
+			{#if !data.estadisticas.ok}
+				<p class="aviso" role="alert">{data.estadisticas.error}</p>
+			{:else if data.estadisticas.datos.partidos === 0}
+				<p class="texto-suave">Aucun match confirmé pour l’instant.</p>
+			{:else}
+				<TarjetaEstadisticas estadisticas={data.estadisticas.datos} />
+			{/if}
+		</section>
+	{/if}
 {:else if data.perfil.estado === 'sin-perfil'}
 	<p class="aviso" role="alert">Tu es connecté, mais ton profil de joueur n’existe pas encore.</p>
 {:else if data.perfil.estado === 'error'}
@@ -55,6 +72,22 @@
 
 	.texto-suave {
 		color: var(--color-texto-suave);
+	}
+
+	.cabecera-bloque {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--espacio-3);
+	}
+
+	.cabecera-bloque h2 {
+		margin: 0;
+	}
+
+	.cabecera-bloque a {
+		color: var(--color-acento);
+		font-weight: 600;
 	}
 
 	.datos {

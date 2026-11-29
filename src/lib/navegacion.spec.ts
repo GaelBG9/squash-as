@@ -2,11 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { MENU, entradasMenu, esRutaActual, iniciales } from './navegacion.ts';
 
 describe('MENU', () => {
-	it('con sesión: inicio, mis partidos, clasificación y torneos', () => {
+	it('con sesión: inicio, mis partidos, clasificación, estadísticas y torneos', () => {
 		expect(entradasMenu(true).map((e) => e.ruta)).toEqual([
 			'/',
 			'/matchs',
 			'/classement',
+			'/statistiques',
 			'/tournois'
 		]);
 	});

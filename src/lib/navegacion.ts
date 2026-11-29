@@ -18,6 +18,7 @@ export const MENU: readonly EntradaMenu[] = [
 	{ texto: 'Accueil', ruta: '/' },
 	{ texto: 'Mes matchs', ruta: '/matchs', soloConectados: true },
 	{ texto: 'Classement', ruta: '/classement', soloConectados: true },
+	{ texto: 'Statistiques', ruta: '/statistiques', soloConectados: true },
 	{ texto: 'Tournois', ruta: '/tournois', soloConectados: true }
 ];
 
