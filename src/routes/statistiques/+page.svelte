@@ -15,10 +15,7 @@
 <section class="bloque" aria-labelledby="titulo">
 	<p class="etiqueta">Matchs confirmés</p>
 	<h1 id="titulo">Statistiques</h1>
-	<p class="texto-suave">
-		Entraînements et tournois. Les matchs en attente ou refusés ne comptent pas ; un match nul
-		compte comme un match joué.
-	</p>
+	<p class="texto-suave">Entraînements et tournois.</p>
 </section>
 
 {#if !data.jugadores.ok}

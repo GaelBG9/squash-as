@@ -14,7 +14,6 @@
 <section class="bloque" aria-labelledby="titulo">
 	<p class="etiqueta">Tournois</p>
 	<h1 id="titulo">Tournois</h1>
-	<p class="texto-suave">Les tournois du club et leurs inscrits (16 joueurs au maximum).</p>
 </section>
 
 {#if data.esAdmin}
@@ -52,7 +51,6 @@
 		gap: var(--espacio-2);
 	}
 
-	.texto-suave,
 	.detalle {
 		color: var(--color-texto-suave);
 	}
