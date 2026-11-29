@@ -93,7 +93,7 @@ RD (rating deviation) = la incertidumbre de Glicko-2 sobre el nivel del jugador.
 - R9. Solo el administrador asigna o cambia el grupo y el rol de un jugador; el jugador solo puede cambiar su nombre.
 - R10. La lista de jugadores solo es visible para usuarios conectados.
 - R11. El email de un jugador solo lo ven él mismo y el administrador; los demás jugadores ven su nombre, grupo, rol y nivel.
-- R12. Un partido tiene uno de tres formatos: libre (1 o 2 juegos sueltos, para los entrenamientos; un 1-1 es empate), al mejor de 3 (termina al ganar 2 juegos) o al mejor de 5 (termina al ganar 3). No se controla el tanteo de cada juego (no siempre se juega a 11), pero cada juego tiene un ganador.
+- R12. Un partido tiene uno de tres formatos: libre (1 o 2 juegos sueltos, para los entrenamientos; un 1-1 es empate), al mejor de 3 (termina al ganar 2 juegos) o al mejor de 5 (termina al ganar 3). No se controla el tanteo de cada juego (no siempre se juega a 11), pero cada juego tiene un ganador. En las estadísticas, un empate cuenta como partido jugado: el porcentaje de victorias es victorias / partidos.
 - R13. Solo uno de los dos jugadores puede registrar un partido; el otro es quien lo confirma o rechaza.
 - R14. Los ratings Glicko-2 de los dos jugadores se actualizan en cuanto se confirma el partido (cada partido cuenta como un periodo del algoritmo); una victoria cuenta 1, una derrota 0 y un empate 0,5. La incertidumbre (RD) de un jugador crece por cada semana sin jugar antes de su siguiente partido, sin pasar nunca de 350.
 - R15. La clasificación Glicko-2 es común a los dos grupos; se puede filtrar por grupo 1 o 2 (los puestos se cuentan entonces dentro del grupo, y los jugadores sin grupo solo salen en la lista completa). Cada jugador aparece con su incertidumbre (RD) de hoy, es decir, con las semanas sin jugar ya sumadas (R14).
@@ -123,7 +123,7 @@ RD (rating deviation) = la incertidumbre de Glicko-2 sobre el nivel del jugador.
 - Historia 5: con 16 inscritos, el cuadro tiene 8 partidos en primera ronda y los cabezas de serie 1 y 2 solo pueden enfrentarse en la final.
 - Historia 5: con 12 inscritos, los cabezas de serie 1 a 4 están exentos y el cuadro tiene 4 partidos en primera ronda.
 - Historia 6: un jugador campeón de un torneo y semifinalista de otro de la misma temporada tiene 150 puntos.
-- Historia 7: un jugador con 3 partidos confirmados, 2 ganados, ve "2 victorias / 1 derrota - 67 %".
+- Historia 7: un jugador con 3 partidos confirmados, 2 ganados, ve "2 victorias / 1 derrota - 67 %"; con 2 victorias, 1 empate y 1 derrota ve un 50 %.
 - Historia 8: con un número par de jugadores presentes en cada grupo, cada uno recibe exactamente un rival de su grupo; si un grupo es impar, un jugador de ese grupo descansa.
 - Historia 9: con 10-10 en un juego arbitrado, el punto siguiente no termina el juego; al terminar, el partido aparece como "pendiente" con todos sus juegos.
 - Historia 10: con 16 inscritos, los 8 perdedores de primera ronda forman el cuadro de consolación; con 12, entran 4 y los otros 4 puestos son exentos; con 9, no hay consolación.

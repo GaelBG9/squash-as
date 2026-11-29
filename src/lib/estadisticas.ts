@@ -1,0 +1,182 @@
+import { errorDeRed, type Resultado } from './resultado.ts';
+import type { ClienteSupabase } from './supabase.ts';
+
+/** Lo que devuelve la consulta de `leerPartidosConfirmados`: un partido con sus juegos. */
+export type FilaPartidoEstadisticas = {
+	jugador_a: string;
+	jugador_b: string;
+	/** `null` = empate (solo en formato libre, R12). */
+	ganador: string | null;
+	/** `puntos_a` son los de `jugador_a` y `puntos_b` los de `jugador_b`. */
+	juegos: { puntos_a: number; puntos_b: number }[];
+};
+
+/** Estadísticas de un jugador (historia 7), contando solo partidos confirmados (R1). */
+export type Estadisticas = {
+	partidos: number;
+	victorias: number;
+	empates: number;
+	derrotas: number;
+	juegosGanados: number;
+	juegosPerdidos: number;
+	puntosGanados: number;
+	puntosPerdidos: number;
+};
+
+/** Una línea de la página de estadísticas de todos los jugadores. */
+export type EstadisticasJugador = { id: string; nombre: string; estadisticas: Estadisticas };
+
+function vacias(): Estadisticas {
+	return {
+		partidos: 0,
+		victorias: 0,
+		empates: 0,
+		derrotas: 0,
+		juegosGanados: 0,
+		juegosPerdidos: 0,
+		puntosGanados: 0,
+		puntosPerdidos: 0
+	};
+}
+
+/** Suma un partido a las estadísticas de `id`, que es su jugador A o su jugador B. */
+function sumarPartido(e: Estadisticas, fila: FilaPartidoEstadisticas, id: string): void {
+	const soyA = fila.jugador_a === id;
+	e.partidos++;
+	if (fila.ganador === null) e.empates++;
+	else if (fila.ganador === id) e.victorias++;
+	else e.derrotas++;
+
+	for (const juego of fila.juegos) {
+		const mios = soyA ? juego.puntos_a : juego.puntos_b;
+		const suyos = soyA ? juego.puntos_b : juego.puntos_a;
+		e.puntosGanados += mios;
+		e.puntosPerdidos += suyos;
+		// Cada juego tiene un ganador (R12); un juego igualado no cuenta para nadie.
+		if (mios > suyos) e.juegosGanados++;
+		else if (suyos > mios) e.juegosPerdidos++;
+	}
+}
+
+/**
+ * Estadísticas de cada jugador que aparece en `filas`. Las filas deben ser partidos
+ * confirmados: la consulta ya deja fuera los pendientes, rechazados y anulados (R1).
+ */
+export function estadisticasPorJugador(
+	filas: readonly FilaPartidoEstadisticas[]
+): Map<string, Estadisticas> {
+	const porJugador = new Map<string, Estadisticas>();
+	for (const fila of filas) {
+		for (const id of [fila.jugador_a, fila.jugador_b]) {
+			const e = porJugador.get(id) ?? vacias();
+			sumarPartido(e, fila, id);
+			porJugador.set(id, e);
+		}
+	}
+	return porJugador;
+}
+
+/** Estadísticas de un solo jugador; todo a cero si no ha jugado. */
+export function estadisticasDe(
+	filas: readonly FilaPartidoEstadisticas[],
+	id: string
+): Estadisticas {
+	return estadisticasPorJugador(filas).get(id) ?? vacias();
+}
+
+/**
+ * Estadísticas de todos los jugadores con al menos un partido confirmado, por nombre.
+ * `jugadores` da los nombres; un id sin nombre (no debería pasar) no se muestra.
+ */
+export function construirEstadisticas(
+	filas: readonly FilaPartidoEstadisticas[],
+	jugadores: readonly { id: string; nombre: string }[]
+): EstadisticasJugador[] {
+	const porJugador = estadisticasPorJugador(filas);
+	return jugadores
+		.filter((j) => porJugador.has(j.id))
+		.map((j) => ({
+			id: j.id,
+			nombre: j.nombre,
+			estadisticas: porJugador.get(j.id) as Estadisticas
+		}))
+		.sort((a, b) => a.nombre.localeCompare(b.nombre, 'fr'));
+}
+
+/** Porcentaje redondeado (2 de 3 → 67); `null` si no hay nada que contar. */
+export function porcentaje(ganados: number, total: number): number | null {
+	return total === 0 ? null : Math.round((ganados / total) * 100);
+}
+
+/** "1 victoire", "2 victoires", "0 victoire" (en francés el 0 va en singular). */
+function cantidad(n: number, palabra: string): string {
+	return `${n} ${palabra}${n > 1 ? 's' : ''}`;
+}
+
+/** Añade " - 67 %" si hay porcentaje. */
+function conPorcentaje(texto: string, ganados: number, total: number): string {
+	const p = porcentaje(ganados, total);
+	return p === null ? texto : `${texto} - ${p} %`;
+}
+
+/**
+ * Balance de partidos: "2 victoires / 1 défaite - 67 %". Los empates solo salen si hay
+ * alguno ("2 victoires / 1 nul / 1 défaite - 50 %") y cuentan como partido jugado.
+ */
+export function textoPartidos(e: Estadisticas): string {
+	const partes = [cantidad(e.victorias, 'victoire')];
+	if (e.empates > 0) partes.push(cantidad(e.empates, 'nul'));
+	partes.push(cantidad(e.derrotas, 'défaite'));
+	return conPorcentaje(partes.join(' / '), e.victorias, e.partidos);
+}
+
+/** Juegos o puntos: "5 gagnés / 2 perdus - 71 %". */
+export function textoGanadosPerdidos(ganados: number, perdidos: number): string {
+	return conPorcentaje(`${ganados} gagnés / ${perdidos} perdus`, ganados, ganados + perdidos);
+}
+
+/**
+ * Lee los partidos confirmados con sus juegos; con `idJugador`, solo los suyos.
+ * Supabase devuelve como mucho 1000 filas por consulta: con unas decenas de jugadores
+ * son años de partidos (ver la hoja de ruta).
+ */
+export async function leerPartidosConfirmados(
+	cliente: ClienteSupabase,
+	idJugador?: string
+): Promise<Resultado<FilaPartidoEstadisticas[]>> {
+	try {
+		let consulta = cliente
+			.from('partidos')
+			// Sigue la clave foránea juegos → partidos.
+			.select('jugador_a, jugador_b, ganador, juegos(puntos_a, puntos_b)')
+			.eq('estado', 'confirmado');
+		// El id viene de la sesión (un uuid), no de lo que escribe el usuario.
+		if (idJugador) consulta = consulta.or(`jugador_a.eq.${idJugador},jugador_b.eq.${idJugador}`);
+		const { data, error } = await consulta.overrideTypes<
+			FilaPartidoEstadisticas[],
+			{ merge: false }
+		>();
+		if (error) {
+			return { ok: false, error: `Impossible de lire les statistiques : ${error.message}` };
+		}
+		return { ok: true, datos: data ?? [] };
+	} catch (e) {
+		return { ok: false, error: errorDeRed(e) };
+	}
+}
+
+/** Nombres de todos los jugadores, para la página de estadísticas. */
+export async function leerNombres(
+	cliente: ClienteSupabase
+): Promise<Resultado<{ id: string; nombre: string }[]>> {
+	try {
+		const { data, error } = await cliente
+			.from('jugadores')
+			.select('id, nombre')
+			.overrideTypes<{ id: string; nombre: string }[], { merge: false }>();
+		if (error) return { ok: false, error: `Impossible de lire les joueurs : ${error.message}` };
+		return { ok: true, datos: data ?? [] };
+	} catch (e) {
+		return { ok: false, error: errorDeRed(e) };
+	}
+}
