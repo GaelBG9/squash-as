@@ -13,6 +13,8 @@ export const ICONOS = {
 		'M4 12l1.5 1.5L8 11',
 		'M4 18l1.5 1.5L8 17'
 	],
+	// Silbato del árbitro.
+	arbitraje: ['M4 14a5 5 0 1 0 10 0a5 5 0 1 0-10 0', 'M11.5 9.6L20 7v4l-6 1.6', 'M9 14h.01'],
 	clasificacion: ['M4 20h16', 'M7 20v-6', 'M12 20V8', 'M17 20V11'],
 	estadisticas: ['M12 3a9 9 0 1 0 9 9', 'M12 3v9h9'],
 	torneos: [

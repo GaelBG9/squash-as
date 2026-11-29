@@ -19,6 +19,7 @@ export type EntradaMenu = {
 export const MENU: readonly EntradaMenu[] = [
 	{ texto: 'Accueil', ruta: '/', icono: 'inicio' },
 	{ texto: 'Mes matchs', ruta: '/matchs', icono: 'partidos', soloConectados: true },
+	{ texto: 'Arbitrer', ruta: '/arbitrage', icono: 'arbitraje', soloConectados: true },
 	{ texto: 'Classement', ruta: '/classement', icono: 'clasificacion', soloConectados: true },
 	{ texto: 'Statistiques', ruta: '/statistiques', icono: 'estadisticas', soloConectados: true },
 	{ texto: 'Tournois', ruta: '/tournois', icono: 'torneos', soloConectados: true }

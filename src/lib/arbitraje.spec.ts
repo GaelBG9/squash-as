@@ -94,7 +94,13 @@ describe('calcularMarcador', () => {
 	});
 
 	it('el resultado final pasa las reglas de siempre del marcador', () => {
-		const puntos = [...DIEZ_IGUALES, 'b', 'b', ...seguidos('a', 11), ...seguidos('a', 11)] as Lado[];
+		const puntos = [
+			...DIEZ_IGUALES,
+			'b',
+			'b',
+			...seguidos('a', 11),
+			...seguidos('a', 11)
+		] as Lado[];
 		const estado = calcularMarcador('mejor_de_3', puntos);
 		expect(validarMarcador('mejor_de_3', estado.juegos)).toEqual({
 			ok: true,
