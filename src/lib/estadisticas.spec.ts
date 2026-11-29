@@ -3,7 +3,8 @@ import {
 	construirEstadisticas,
 	estadisticasDe,
 	porcentaje,
-	textoGanadosPerdidos,
+	jauges,
+	repartoResultados,
 	textoPartidos,
 	type FilaPartidoEstadisticas
 } from './estadisticas.ts';
@@ -90,7 +91,8 @@ describe('estadisticasDe', () => {
 		const e = estadisticasDe(FILAS, 'nadie');
 		expect(e.partidos).toBe(0);
 		expect(textoPartidos(e)).toBe('0 victoire / 0 défaite');
-		expect(textoGanadosPerdidos(0, 0)).toBe('0 gagnés / 0 perdus');
+		expect(repartoResultados(e)).toEqual({ victorias: 0, empates: 0, derrotas: 0 });
+		expect(jauges(e).map((j) => j.porcentaje)).toEqual([null, null, null]);
 	});
 });
 
@@ -130,8 +132,29 @@ describe('textos', () => {
 		);
 	});
 
-	it('juegos y puntos con su porcentaje', () => {
-		expect(textoGanadosPerdidos(6, 3)).toBe('6 gagnés / 3 perdus - 67 %');
+	it('jauges de matchs, jeux y points con su porcentaje', () => {
+		const e = {
+			partidos: 12,
+			victorias: 7,
+			empates: 1,
+			derrotas: 4,
+			juegosGanados: 1,
+			juegosPerdidos: 0,
+			puntosGanados: 402,
+			puntosPerdidos: 344
+		};
+		expect(jauges(e)).toEqual([
+			{ etiqueta: 'Matchs', porcentaje: 58, detalle: '7 victoires · 1 nul · 4 défaites' },
+			{ etiqueta: 'Jeux', porcentaje: 100, detalle: '1 gagné · 0 perdu' },
+			{ etiqueta: 'Points', porcentaje: 54, detalle: '402 gagnés · 344 perdus' }
+		]);
+	});
+
+	it('la barre V / N / D reparte el 100 % entre los tres resultados', () => {
+		const base = { juegosGanados: 0, juegosPerdidos: 0, puntosGanados: 0, puntosPerdidos: 0 };
+		expect(
+			repartoResultados({ ...base, partidos: 4, victorias: 2, empates: 1, derrotas: 1 })
+		).toEqual({ victorias: 50, empates: 25, derrotas: 25 });
 	});
 
 	it('porcentaje redondeado', () => {

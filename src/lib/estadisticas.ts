@@ -130,11 +130,6 @@ export function textoPartidos(e: Estadisticas): string {
 	return conPorcentaje(partes.join(' / '), e.victorias, e.partidos);
 }
 
-/** Juegos o puntos: "5 gagnés / 2 perdus - 71 %". */
-export function textoGanadosPerdidos(ganados: number, perdidos: number): string {
-	return conPorcentaje(`${ganados} gagnés / ${perdidos} perdus`, ganados, ganados + perdidos);
-}
-
 /**
  * Lee los partidos confirmados con sus juegos; con `idJugador`, solo los suyos.
  * Supabase devuelve como mucho 1000 filas por consulta: con unas decenas de jugadores
@@ -179,4 +174,52 @@ export async function leerNombres(
 	} catch (e) {
 		return { ok: false, error: errorDeRed(e) };
 	}
+}
+
+/** Parte de cada resultado sobre el total de partidos, en % (para la barre V / N / D). */
+export type Reparto = { victorias: number; empates: number; derrotas: number };
+
+/** Reparto sin redondear: las tres partes suman 100 (o todo a 0 si no hay partidos). */
+export function repartoResultados(e: Estadisticas): Reparto {
+	if (e.partidos === 0) return { victorias: 0, empates: 0, derrotas: 0 };
+	const parte = (n: number) => (n / e.partidos) * 100;
+	return { victorias: parte(e.victorias), empates: parte(e.empates), derrotas: parte(e.derrotas) };
+}
+
+/** Una jauge « gagnés contre perdus » de la página Statistiques. */
+export type Jauge = {
+	etiqueta: 'Matchs' | 'Jeux' | 'Points';
+	/** % ganado, redondeado; `null` si no hay nada que contar. */
+	porcentaje: number | null;
+	/** "7 victoires · 1 nul · 4 défaites" o "25 gagnés · 16 perdus". */
+	detalle: string;
+};
+
+/** "25 gagnés · 16 perdus". */
+function detalleGanadosPerdidos(ganados: number, perdidos: number): string {
+	return `${cantidad(ganados, 'gagné')} · ${cantidad(perdidos, 'perdu')}`;
+}
+
+/** Las tres jauges: matchs (un nul cuenta como jugado, R12), jeux y points. */
+export function jauges(e: Estadisticas): Jauge[] {
+	const partidos = [cantidad(e.victorias, 'victoire')];
+	if (e.empates > 0) partidos.push(cantidad(e.empates, 'nul'));
+	partidos.push(cantidad(e.derrotas, 'défaite'));
+	return [
+		{
+			etiqueta: 'Matchs',
+			porcentaje: porcentaje(e.victorias, e.partidos),
+			detalle: partidos.join(' · ')
+		},
+		{
+			etiqueta: 'Jeux',
+			porcentaje: porcentaje(e.juegosGanados, e.juegosGanados + e.juegosPerdidos),
+			detalle: detalleGanadosPerdidos(e.juegosGanados, e.juegosPerdidos)
+		},
+		{
+			etiqueta: 'Points',
+			porcentaje: porcentaje(e.puntosGanados, e.puntosGanados + e.puntosPerdidos),
+			detalle: detalleGanadosPerdidos(e.puntosGanados, e.puntosPerdidos)
+		}
+	];
 }
