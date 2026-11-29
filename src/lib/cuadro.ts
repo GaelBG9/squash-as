@@ -40,10 +40,38 @@ export function nombreRonda(ronda: number): string {
 }
 
 /**
- * Fila de la tabla `cuadros`. Solo existe cuando la plaza está decidida:
- * `jugador` es quien la ocupa, o `null` si está vacía (exento).
+ * Los dos cuadros de un torneo. La consolación (plate, R20) es para los perdedores
+ * de primera ronda del principal: el perdedor del cruce p entra en la posición p de
+ * la 2.ª ronda de la consolación, que empieza así en cuartos (0013_consolacion.sql).
  */
-export type Plaza<J = Inscrito> = { ronda: number; posicion: number; jugador: J | null };
+export type TipoCuadro = 'principal' | 'consolacion';
+
+/** Primera ronda que se juega en cada cuadro. */
+export const PRIMERA_RONDA: Record<TipoCuadro, number> = { principal: 1, consolacion: 2 };
+
+/** Partidos de verdad en 1.ª ronda que hacen falta para que haya consolación (R20). */
+export const MIN_PERDEDORES_CONSOLACION = 2;
+
+/** Nombre de la ronda de un cruce, con el cuadro delante si es la consolación. */
+export function nombreCruce(cuadro: TipoCuadro, ronda: number): string {
+	return cuadro === 'consolacion' ? `Consolante · ${nombreRonda(ronda)}` : nombreRonda(ronda);
+}
+
+/**
+ * Fila de la tabla `cuadros`. Solo existe cuando la plaza está decidida:
+ * `jugador` es quien la ocupa, o `null` si está vacía (exento). Sin `cuadro`, la
+ * plaza es del principal.
+ */
+export type Plaza<J = Inscrito> = {
+	cuadro?: TipoCuadro;
+	ronda: number;
+	posicion: number;
+	jugador: J | null;
+};
+
+function esDe(plaza: Plaza<unknown>, cuadro: TipoCuadro): boolean {
+	return (plaza.cuadro ?? 'principal') === cuadro;
+}
 
 /** Un lado de un cruce: un jugador (con su cabeza de serie), un exento o aún sin saber. */
 export type Lado =
@@ -72,14 +100,21 @@ function estadoDe(arriba: Lado, abajo: Lado): EstadoCruce {
 
 /**
  * Agrupa las plazas leídas de la base de datos en rondas y cruces (posiciones 1-2,
- * 3-4...). El cabeza de serie de cada jugador sale de su posición en la 1.ª ronda,
- * así que no hace falta guardarlo.
+ * 3-4...) de uno de los dos cuadros. El cabeza de serie de cada jugador sale de su
+ * posición en la 1.ª ronda del principal, así que no hace falta guardarlo.
  */
-export function construirCuadro(plazas: readonly Plaza[]): Ronda[] {
-	const porClave = new Map(plazas.map((p) => [`${p.ronda}-${p.posicion}`, p]));
+export function construirCuadro(
+	plazas: readonly Plaza[],
+	cuadro: TipoCuadro = 'principal'
+): Ronda[] {
+	const porClave = new Map(
+		plazas.filter((p) => esDe(p, cuadro)).map((p) => [`${p.ronda}-${p.posicion}`, p])
+	);
 	const cabezas = new Map<string, number>();
 	for (const p of plazas) {
-		if (p.ronda === 1 && p.jugador) cabezas.set(p.jugador.id, cabezaDePosicion(p.posicion));
+		if (esDe(p, 'principal') && p.ronda === 1 && p.jugador) {
+			cabezas.set(p.jugador.id, cabezaDePosicion(p.posicion));
+		}
 	}
 
 	function lado(ronda: number, posicion: number): Lado {
@@ -94,7 +129,7 @@ export function construirCuadro(plazas: readonly Plaza[]): Ronda[] {
 	}
 
 	const rondas: Ronda[] = [];
-	for (let ronda = 1; ronda <= RONDAS; ronda++) {
+	for (let ronda = PRIMERA_RONDA[cuadro]; ronda <= RONDAS; ronda++) {
 		const cruces: Cruce[] = [];
 		for (let p = 1; p <= plazasDeRonda(ronda) / 2; p++) {
 			const arriba = lado(ronda, 2 * p - 1);
@@ -107,46 +142,124 @@ export function construirCuadro(plazas: readonly Plaza[]): Ronda[] {
 }
 
 /**
+ * Copia de `resolver_exentos` (supabase/sql/0013_consolacion.sql): ronda a ronda,
+ * cada cruce con sus dos plazas decididas y al menos una vacía se resuelve solo (un
+ * jugador contra un exento pasa; dos exentos dejan vacía la plaza siguiente).
+ * Devuelve las plazas de entrada más las nuevas; una plaza ya decidida no se toca.
+ */
+export function resolverExentos<J>(plazas: readonly Plaza<J>[], cuadro: TipoCuadro): Plaza<J>[] {
+	const resultado = [...plazas];
+	const buscar = (ronda: number, posicion: number) =>
+		resultado.find((pl) => esDe(pl, cuadro) && pl.ronda === ronda && pl.posicion === posicion);
+	for (let ronda = 1; ronda <= RONDAS; ronda++) {
+		for (let p = 1; p <= plazasDeRonda(ronda) / 2; p++) {
+			const par = [buscar(ronda, 2 * p - 1), buscar(ronda, 2 * p)];
+			if (par.some((pl) => pl === undefined) || buscar(ronda + 1, p)) continue;
+			const conJugador = par.filter((pl) => pl?.jugador != null);
+			if (conJugador.length <= 1) {
+				resultado.push({
+					cuadro,
+					ronda: ronda + 1,
+					posicion: p,
+					jugador: conJugador[0]?.jugador ?? null
+				});
+			}
+		}
+	}
+	return resultado;
+}
+
+/**
  * Copia en TypeScript del cálculo de `generar_cuadro`, para probar con Vitest los
  * mismos casos que el script SQL (la CI no lanza los tests SQL). Recibe los
  * inscritos ya ordenados: el primero es el cabeza 1. La base de datos es quien
- * genera de verdad el cuadro; esta función no se usa en las páginas.
+ * genera de verdad el cuadro; esta función no se usa en las páginas. Solo devuelve
+ * el cuadro principal (la consolación: `colocarConsolacion`).
  */
 export function generarPlazas<J>(ordenados: readonly J[]): Plaza<J>[] {
 	if (ordenados.length < MIN_INSCRITOS || ordenados.length > 16) {
 		throw new RangeError(`Entre ${MIN_INSCRITOS} y 16 inscritos: ${ordenados.length}`);
 	}
-	const plazas: Plaza<J>[] = ORDEN_CABEZAS.map((cabeza, i) => ({
+	const primera: Plaza<J>[] = ORDEN_CABEZAS.map((cabeza, i) => ({
 		ronda: 1,
 		posicion: i + 1,
 		jugador: ordenados[cabeza - 1] ?? null
 	}));
-	for (let ronda = 1; ronda < RONDAS; ronda++) {
-		for (let p = 1; p <= plazasDeRonda(ronda) / 2; p++) {
-			const par = plazas.filter(
-				(pl) => pl.ronda === ronda && (pl.posicion === 2 * p - 1 || pl.posicion === 2 * p)
-			);
-			const conJugador = par.filter((pl) => pl.jugador !== null);
-			if (par.length === 2 && conJugador.length <= 1) {
-				plazas.push({ ronda: ronda + 1, posicion: p, jugador: conJugador[0]?.jugador ?? null });
-			}
-		}
-	}
-	return plazas;
+	// Sin el campo `cuadro`: son plazas del principal.
+	return resolverExentos(primera, 'principal').map(({ ronda, posicion, jugador }) => ({
+		ronda,
+		posicion,
+		jugador
+	}));
 }
 
-/** El campeón del torneo (la plaza de la ronda 5), o `null` si la final no se ha jugado. */
-export function campeonDe<J>(plazas: readonly Plaza<J>[]): J | null {
-	return plazas.find((p) => p.ronda === RONDA_CAMPEON)?.jugador ?? null;
-}
-
-/** Dónde se enfrentan dos jugadores: ronda y número de cruce (posiciones 2c-1 y 2c). */
-export type UbicacionCruce = { ronda: number; cruce: number };
+/** Lo que hace falta de un partido para saber quién perdió. */
+type ResultadoPartido = {
+	jugador_a: string;
+	jugador_b: string;
+	ganador: string | null;
+	estado: EstadoPartido;
+};
 
 /**
- * Copia de `cruce_en_cuadro` (supabase/sql/0012_partidos_torneo.sql): el cruce en que
- * se enfrentan `uno` y `otro`, o `null` si no se enfrentan. En eliminación directa
- * dos jugadores se cruzan como mucho una vez.
+ * Copia de `colocar_consolacion` (supabase/sql/0013_consolacion.sql), para probarla
+ * con Vitest. Mira la 1.ª ronda del principal y decide las plazas de la 2.ª ronda
+ * de la consolación que ya se pueden decidir: un cruce con un exento deja un exento,
+ * un cruce con partido confirmado manda a su perdedor y un cruce por jugar, nada.
+ * Con menos de 2 partidos de verdad en 1.ª ronda no hay consolación (R20).
+ */
+export function colocarConsolacion<J extends { id: string }>(
+	plazas: readonly Plaza<J>[],
+	partidos: readonly ResultadoPartido[]
+): Plaza<J>[] {
+	const primera = (posicion: number) =>
+		plazas.find((pl) => esDe(pl, 'principal') && pl.ronda === 1 && pl.posicion === posicion);
+	const cruces = Array.from({ length: 8 }, (_, i) => [primera(2 * i + 1), primera(2 * i + 2)]);
+	const reales = cruces.filter(([a, b]) => a?.jugador && b?.jugador).length;
+	if (reales < MIN_PERDEDORES_CONSOLACION) return [...plazas];
+
+	const resultado = [...plazas];
+	cruces.forEach(([a, b], i) => {
+		const posicion = i + 1;
+		const yaEsta = resultado.some(
+			(pl) => esDe(pl, 'consolacion') && pl.ronda === 2 && pl.posicion === posicion
+		);
+		if (!a || !b || yaEsta) return;
+		if (!a.jugador || !b.jugador) {
+			resultado.push({ cuadro: 'consolacion', ronda: 2, posicion, jugador: null });
+			return;
+		}
+		const partido = partidoDeCruce(
+			partidos.filter((p) => p.estado === 'confirmado'),
+			a.jugador.id,
+			b.jugador.id
+		);
+		if (!partido) return;
+		const perdedor = partido.ganador === a.jugador.id ? b.jugador : a.jugador;
+		resultado.push({ cuadro: 'consolacion', ronda: 2, posicion, jugador: perdedor });
+	});
+	return resolverExentos(resultado, 'consolacion');
+}
+
+/**
+ * El ganador de un cuadro (su plaza de la ronda 5): el campeón del torneo en el
+ * principal. `null` si la final no se ha jugado.
+ */
+export function campeonDe<J>(
+	plazas: readonly Plaza<J>[],
+	cuadro: TipoCuadro = 'principal'
+): J | null {
+	return plazas.find((p) => esDe(p, cuadro) && p.ronda === RONDA_CAMPEON)?.jugador ?? null;
+}
+
+/** Dónde se enfrentan dos jugadores: cuadro, ronda y número de cruce (posiciones 2c-1 y 2c). */
+export type UbicacionCruce = { cuadro: TipoCuadro; ronda: number; cruce: number };
+
+/**
+ * Copia de `cruce_en_cuadro` (supabase/sql/0013_consolacion.sql): el cruce en que
+ * se enfrentan `uno` y `otro`, en cualquiera de los dos cuadros, o `null` si no se
+ * enfrentan. Dos jugadores se cruzan como mucho una vez en todo el torneo: los de un
+ * cruce de consolación perdieron los dos en 1.ª ronda, así que no jugaron entre sí.
  */
 export function buscarCruce(
 	plazas: readonly Plaza<{ id: string }>[],
@@ -155,15 +268,17 @@ export function buscarCruce(
 ): UbicacionCruce | null {
 	for (const a of plazas) {
 		if (a.ronda > RONDAS || a.jugador?.id !== uno) continue;
+		const cuadro = a.cuadro ?? 'principal';
 		const cruce = Math.ceil(a.posicion / 2);
 		const rival = plazas.find(
 			(b) =>
+				esDe(b, cuadro) &&
 				b.ronda === a.ronda &&
 				b.posicion !== a.posicion &&
 				Math.ceil(b.posicion / 2) === cruce &&
 				b.jugador?.id === otro
 		);
-		if (rival) return { ronda: a.ronda, cruce };
+		if (rival) return { cuadro, ronda: a.ronda, cruce };
 	}
 	return null;
 }
@@ -182,7 +297,7 @@ export type PartidoTorneo = {
  * El partido que cuenta para el cruce entre `uno` y `otro`: el confirmado o el
  * pendiente. Los rechazados no cuentan (el cruce se puede volver a registrar).
  */
-export function partidoDeCruce<P extends Omit<PartidoTorneo, 'juegos'>>(
+export function partidoDeCruce<P extends Omit<PartidoTorneo, 'id' | 'juegos'>>(
 	partidos: readonly P[],
 	uno: string,
 	otro: string
@@ -227,9 +342,17 @@ export async function leerPartidosDeTorneo(
 	}
 }
 
-type FilaCuadro = { ronda: number; posicion: number; jugador: Inscrito | null };
+type FilaCuadro = {
+	cuadro: TipoCuadro;
+	ronda: number;
+	posicion: number;
+	jugador: Inscrito | null;
+};
 
-/** Plazas del cuadro principal de un torneo; lista vacía si aún no se ha generado. */
+/**
+ * Plazas de los dos cuadros de un torneo (principal y consolación); lista vacía si
+ * aún no se ha generado.
+ */
 export async function leerCuadro(
 	cliente: ClienteSupabase,
 	torneo: number
@@ -238,9 +361,8 @@ export async function leerCuadro(
 		const { data, error } = await cliente
 			.from('cuadros')
 			// `jugador:jugadores(...)` sigue la clave foránea y llama "jugador" al resultado.
-			.select('ronda, posicion, jugador:jugadores(id, nombre)')
+			.select('cuadro, ronda, posicion, jugador:jugadores(id, nombre)')
 			.eq('torneo', torneo)
-			.eq('cuadro', 'principal')
 			.order('ronda')
 			.order('posicion')
 			.overrideTypes<FilaCuadro[], { merge: false }>();

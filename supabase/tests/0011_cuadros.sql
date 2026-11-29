@@ -159,7 +159,8 @@ begin
 	if filas <> 4 then
 		raise exception 'FALLO test 7: % plazas vacías en 1.ª ronda en vez de 4', filas;
 	end if;
-	select count(*) into filas from public.cuadros where torneo = t12 and ronda = 2;
+	select count(*) into filas from public.cuadros
+	where torneo = t12 and cuadro = 'principal' and ronda = 2;
 	if filas <> 4 then
 		raise exception 'FALLO test 7: % plazas decididas en 2.ª ronda en vez de 4', filas;
 	end if;
@@ -274,7 +275,8 @@ begin
 		json_build_object('sub', ids[1], 'role', 'authenticated')::text, true);
 
 	-- Test 14: un jugador ve el cuadro pero no puede borrarlo
-	select count(*) into filas from public.cuadros where torneo = t12;
+	-- Desde la tarea 2.4, además, las 4 plazas vacías de la consolación (0013).
+	select count(*) into filas from public.cuadros where torneo = t12 and cuadro = 'principal';
 	if filas <> 16 + 4 then
 		raise exception 'FALLO test 14: un jugador ve % plazas en vez de 20', filas;
 	end if;

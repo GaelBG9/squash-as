@@ -7,14 +7,14 @@ import {
 	textoDelFormulario,
 	validarMarcador
 } from '#lib/marcador.ts';
-import { buscarCruce, leerCuadro, nombreRonda } from '#lib/cuadro.ts';
+import { buscarCruce, leerCuadro, nombreCruce } from '#lib/cuadro.ts';
 import { leerRivales, registrarPartido } from '#lib/partidos.ts';
 import type { Resultado } from '#lib/resultado.ts';
 import type { ClienteSupabase } from '#lib/supabase.ts';
 import { leerId, leerTorneo, type Inscrito } from '#lib/torneos.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-/** Un partido de torneo que se va a registrar: el torneo, la ronda y el rival. */
+/** Un partido de torneo que se va a registrar: el torneo, la ronda (con el cuadro) y el rival. */
 export type PartidoDeTorneo = { id: number; nombre: string; ronda: string; rival: Inscrito };
 
 /**
@@ -46,7 +46,7 @@ async function leerPartidoDeTorneo(
 		datos: {
 			id: leido.datos.id,
 			nombre: leido.datos.nombre,
-			ronda: nombreRonda(cruce.ronda),
+			ronda: nombreCruce(cruce.cuadro, cruce.ronda),
 			rival: jugadorRival
 		}
 	};

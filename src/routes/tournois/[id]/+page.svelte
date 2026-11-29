@@ -10,7 +10,9 @@
 		juegosDesde,
 		partidoDeCruce,
 		type Cruce,
-		type Lado
+		type Lado,
+		type Ronda,
+		type TipoCuadro
 	} from '#lib/cuadro.ts';
 	import { duracion } from '#lib/movimiento.ts';
 	import { fechaCorta, textoMarcador } from '#lib/partidos.ts';
@@ -27,15 +29,18 @@
 	const plazas = $derived(data.cuadro.ok ? data.cuadro.datos : []);
 	// Con el cuadro generado, las inscripciones están cerradas (R17).
 	const generado = $derived(plazas.length > 0);
-	// Los cruces entre dos plazas vacías no tienen nada que enseñar (pocos inscritos).
-	const rondas = $derived(
-		generado
-			? construirCuadro(plazas)
-					.map((r) => ({ ...r, cruces: r.cruces.filter((c) => c.estado !== 'vacio') }))
-					.filter((r) => r.cruces.length > 0)
-			: []
-	);
+	/** Rondas de un cuadro, sin los cruces entre dos plazas vacías (nada que enseñar). */
+	function rondasDe(cuadro: TipoCuadro) {
+		return construirCuadro(plazas, cuadro)
+			.map((r) => ({ ...r, cruces: r.cruces.filter((c) => c.estado !== 'vacio') }))
+			.filter((r) => r.cruces.length > 0);
+	}
+	const rondas = $derived(generado ? rondasDe('principal') : []);
+	// La consolación (R20) solo existe con al menos 2 partidos de verdad en 1.ª ronda.
+	const hayConsolacion = $derived(plazas.some((p) => p.cuadro === 'consolacion'));
+	const rondasConsolacion = $derived(hayConsolacion ? rondasDe('consolacion') : []);
 	const campeon = $derived(campeonDe(plazas));
+	const ganadorConsolacion = $derived(campeonDe(plazas, 'consolacion'));
 	const partidos = $derived(data.partidos.ok ? data.partidos.datos : []);
 
 	/**
@@ -227,44 +232,7 @@
 			{#if campeon}
 				<p class="campeon">🏆 Vainqueur du tournoi : <strong>{campeon.nombre}</strong></p>
 			{/if}
-			{#each rondas as ronda (ronda.ronda)}
-				<h3>{ronda.nombre}</h3>
-				<ul class="lista">
-					{#each ronda.cruces as cruce, i (i)}
-						{@const s = situacion(cruce)}
-						<li class="tarjeta cruce">
-							{#each [cruce.arriba, cruce.abajo] as lado, j (j)}
-								<p
-									class="lado"
-									class:texto-suave={lado.tipo !== 'jugador' ||
-										(s?.tipo === 'jugado' && s.ganador !== lado.jugador.id)}
-								>
-									{#if lado.tipo === 'jugador' && lado.cabeza !== null}
-										<span class="cabeza">[{lado.cabeza}]</span>
-									{/if}
-									<span class="nombre-lado">{textoLado(lado)}</span>
-								</p>
-							{/each}
-							{#if s?.tipo === 'jugado'}
-								<span class="etiqueta-cruce">{s.texto}</span>
-							{:else if s?.tipo === 'pendiente'}
-								<span class="etiqueta-cruce">En attente de confirmation</span>
-							{:else if s?.tipo === 'registrar'}
-								<a
-									class="boton-enlace"
-									href="{resolve('/matchs/nouveau')}?tournoi={torneo.id}&adversaire={s.rival}"
-								>
-									Enregistrer le résultat
-								</a>
-							{:else if cruce.estado === 'partido'}
-								<span class="etiqueta-cruce">À jouer</span>
-							{:else if cruce.estado === 'exento'}
-								<span class="etiqueta-cruce">Qualifié d’office</span>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			{/each}
+			{@render cuadroDe(rondas, torneo.id)}
 			{#if data.esAdmin}
 				<form
 					method="POST"
@@ -286,7 +254,65 @@
 			{/if}
 		{/if}
 	</section>
+
+	{#if hayConsolacion}
+		<section class="bloque" aria-labelledby="titulo-consolacion">
+			<h2 id="titulo-consolacion">Tableau de consolation</h2>
+			<p class="texto-suave">
+				Pour les perdants du premier tour. Les matchs comptent pour le classement Glicko-2, mais ne
+				rapportent pas de points au classement des tournois.
+			</p>
+			{#if ganadorConsolacion}
+				<p class="campeon">
+					🥇 Vainqueur de la consolante : <strong>{ganadorConsolacion.nombre}</strong>
+				</p>
+			{/if}
+			{@render cuadroDe(rondasConsolacion, torneo.id)}
+		</section>
+	{/if}
 {/if}
+
+<!-- Las rondas de un cuadro (principal o consolación), cruce a cruce. -->
+{#snippet cuadroDe(lista: Ronda[], idTorneo: number)}
+	{#each lista as ronda (ronda.ronda)}
+		<h3>{ronda.nombre}</h3>
+		<ul class="lista">
+			{#each ronda.cruces as cruce, i (i)}
+				{@const s = situacion(cruce)}
+				<li class="tarjeta cruce">
+					{#each [cruce.arriba, cruce.abajo] as lado, j (j)}
+						<p
+							class="lado"
+							class:texto-suave={lado.tipo !== 'jugador' ||
+								(s?.tipo === 'jugado' && s.ganador !== lado.jugador.id)}
+						>
+							{#if lado.tipo === 'jugador' && lado.cabeza !== null}
+								<span class="cabeza">[{lado.cabeza}]</span>
+							{/if}
+							<span class="nombre-lado">{textoLado(lado)}</span>
+						</p>
+					{/each}
+					{#if s?.tipo === 'jugado'}
+						<span class="etiqueta-cruce">{s.texto}</span>
+					{:else if s?.tipo === 'pendiente'}
+						<span class="etiqueta-cruce">En attente de confirmation</span>
+					{:else if s?.tipo === 'registrar'}
+						<a
+							class="boton-enlace"
+							href="{resolve('/matchs/nouveau')}?tournoi={idTorneo}&adversaire={s.rival}"
+						>
+							Enregistrer le résultat
+						</a>
+					{:else if cruce.estado === 'partido'}
+						<span class="etiqueta-cruce">À jouer</span>
+					{:else if cruce.estado === 'exento'}
+						<span class="etiqueta-cruce">Qualifié d’office</span>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	{/each}
+{/snippet}
 
 <style>
 	.bloque {
