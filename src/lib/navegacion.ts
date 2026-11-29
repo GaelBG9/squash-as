@@ -1,4 +1,5 @@
 import type { RouteId } from '$app/types';
+import type { NombreIcono } from './iconos.ts';
 
 /**
  * `RouteId` solo admite rutas que existen en `src/routes`: un enlace roto no compila.
@@ -9,17 +10,18 @@ type RutaFija = Exclude<RouteId, `${string}[${string}`>;
 export type EntradaMenu = {
 	texto: string;
 	ruta: RutaFija;
+	icono: NombreIcono;
 	/** La página necesita sesión: sin ella, la entrada no se muestra. */
 	soloConectados?: true;
 };
 
 /** Entradas del menú. Cada página nueva añade aquí la suya cuando existe. */
 export const MENU: readonly EntradaMenu[] = [
-	{ texto: 'Accueil', ruta: '/' },
-	{ texto: 'Mes matchs', ruta: '/matchs', soloConectados: true },
-	{ texto: 'Classement', ruta: '/classement', soloConectados: true },
-	{ texto: 'Statistiques', ruta: '/statistiques', soloConectados: true },
-	{ texto: 'Tournois', ruta: '/tournois', soloConectados: true }
+	{ texto: 'Accueil', ruta: '/', icono: 'inicio' },
+	{ texto: 'Mes matchs', ruta: '/matchs', icono: 'partidos', soloConectados: true },
+	{ texto: 'Classement', ruta: '/classement', icono: 'clasificacion', soloConectados: true },
+	{ texto: 'Statistiques', ruta: '/statistiques', icono: 'estadisticas', soloConectados: true },
+	{ texto: 'Tournois', ruta: '/tournois', icono: 'torneos', soloConectados: true }
 ];
 
 /** Entradas que ve quien visita la app, según tenga sesión o no. */
