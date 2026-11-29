@@ -69,6 +69,9 @@ Cada tarea cabe en una conversación, es vertical (datos + lógica + tests + int
       Criterio: un jugador con 3 partidos confirmados, 2 ganados, ve "2 victoires / 1 défaite - 67 %", además de juegos y puntos ganados/perdidos; los partidos pendientes o rechazados no cuentan (R1).
       Nota: tus estadísticas salen en Accueil y las de todos en `/statistiques`. Un empate cuenta como partido jugado en el porcentaje (R12).
       Nota: apareció en la 2.6. Supabase devuelve como mucho 1000 filas por consulta, y `/statistiques` lee todos los partidos confirmados de una vez: cuando el club se acerque a 1000 partidos, leerlos por páginas o calcular las estadísticas en SQL.
+- [ ] 2.6b Pulir la interfaz (hacer antes de 2.7: la interfaz se siente básica y vacía)
+      Criterio: empezar con maquetas para elegir, como en la 0.7. Accueil es un panel con tu puesto en las dos clasificaciones, los partidos que esperan tu confirmación y tus estadísticas en cifras grandes; cada lista vacía explica qué pasa y, si se puede, ofrece la acción (« Aucun match » + « Enregistrer un match »); las listas de jugadores llevan avatar con iniciales; victorias y derrotas tienen su color; el menú lleva iconos. Todo sigue funcionando en móvil, en modo oscuro y con "reducir movimiento".
+      Nota: sin funcionalidades nuevas ni dependencias sin preguntar (iconos en SVG dentro del repo). La gráfica de evolución del rating queda como tarea aparte (2.12).
 - [ ] 2.7 Emparejamiento automático de los jueves (admin)
       Criterio: el admin marca a los presentes y genera los partidos: cada jugador recibe exactamente un rival de su mismo grupo, con el rating más cercano posible; si un grupo es impar, un jugador de ese grupo elegido al azar descansa (R22).
       Nota: la lista de presentes no se guarda tras generar los partidos (el control de asistencia está excluido, sección 3 del cahier).
@@ -83,6 +86,9 @@ Cada tarea cabe en una conversación, es vertical (datos + lógica + tests + int
       Nota: hoy la base de datos impide borrar a un jugador que tiene partidos (para no perder el historial del rival); decidir qué hacer con ellos antes de escribir el criterio.
 - [ ] 2.11 Editar o borrar un torneo (admin)
       Nota: apareció en la 2.1, que solo crea torneos. Decidir qué pasa con un torneo que ya tiene cuadro o partidos.
+- [ ] 2.12 Gráfica de evolución del rating
+      Criterio: la página de estadísticas de un jugador muestra la evolución de su rating Glicko-2 partido a partido, a partir de `historial_rating` (sección 6 del cahier).
+      Nota: apareció al plantear la 2.6b. Decidir al empezar si se dibuja a mano en SVG o con una librería de gráficas (sería una dependencia nueva: preguntar antes).
 
 ## Futuro
 
