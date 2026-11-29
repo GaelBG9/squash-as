@@ -3,6 +3,7 @@ import {
 	apuntarPunto,
 	calcularMarcador,
 	deshacerPunto,
+	esMismoPartido,
 	juegoTerminado,
 	leerGuardado,
 	puntosDesdeTexto,
@@ -169,5 +170,31 @@ describe('guardado en el navegador', () => {
 		expect(leerGuardado(JSON.stringify({ ...partido, puntos: 'abz' }))).toBeNull();
 		expect(leerGuardado(JSON.stringify({ ...partido, formato: 'mejor_de_7' }))).toBeNull();
 		expect(leerGuardado(JSON.stringify({ ...partido, jugadorA: 3 }))).toBeNull();
+	});
+
+	it('un partido de torneo guarda también el torneo', () => {
+		const deTorneo = { ...partido, torneo: 7 };
+		expect(leerGuardado(textoGuardado(deTorneo))).toEqual(deTorneo);
+	});
+
+	it('un torneo ilegible descarta lo guardado', () => {
+		for (const torneo of ['7', 0, -1, 1.5, null]) {
+			expect(leerGuardado(JSON.stringify({ ...partido, puntos: 'ab', torneo }))).toBeNull();
+		}
+	});
+});
+
+describe('esMismoPartido', () => {
+	const base = { jugadorA: 'id-a', jugadorB: 'id-b' };
+
+	it('mismos jugadores en cualquier orden y mismo torneo', () => {
+		expect(esMismoPartido(base, { jugadorA: 'id-b', jugadorB: 'id-a' })).toBe(true);
+		expect(esMismoPartido({ ...base, torneo: 7 }, { ...base, torneo: 7 })).toBe(true);
+	});
+
+	it('otro jugador u otro torneo: otro partido', () => {
+		expect(esMismoPartido(base, { ...base, jugadorB: 'id-c' })).toBe(false);
+		expect(esMismoPartido(base, { ...base, torneo: 7 })).toBe(false);
+		expect(esMismoPartido({ ...base, torneo: 7 }, { ...base, torneo: 8 })).toBe(false);
 	});
 });

@@ -90,7 +90,8 @@ describe('load de un torneo', () => {
 			esAdmin: false,
 			inscribibles: null,
 			recienCreado: false,
-			recienRegistrado: false
+			recienRegistrado: false,
+			recienArbitrado: false
 		});
 		expect(falso.tablas.sort()).toEqual(['cuadros', 'partidos', 'torneos']);
 	});
@@ -109,6 +110,14 @@ describe('load de un torneo', () => {
 			partidos: { ok: true, datos: [partido] },
 			yo: 'yo',
 			recienRegistrado: true
+		});
+	});
+
+	it('tras arbitrar un partido del cuadro, avisa de que espera confirmación (2.8b)', async () => {
+		const falso = clienteFalso(FILA_TORNEO, undefined, PLAZAS_GENERADAS);
+		expect(await cargar('1', perfil('jugador'), falso, '?arbitre')).toMatchObject({
+			recienArbitrado: true,
+			recienRegistrado: false
 		});
 	});
 

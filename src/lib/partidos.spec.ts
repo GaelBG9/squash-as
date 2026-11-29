@@ -142,6 +142,12 @@ describe('registrarPartidoArbitrado', () => {
 		]);
 	});
 
+	it('con un torneo, envía también p_torneo (tarea 2.8b)', async () => {
+		const { cliente, llamadas } = clienteFalso(datos(45));
+		await registrarPartidoArbitrado(cliente, { ...arbitraje, torneo: 7 });
+		expect(llamadas[0].argumentos[1]).toMatchObject({ p_jugador_a: ID_YO, p_torneo: 7 });
+	});
+
 	it('errores de la base de datos y de red', async () => {
 		expect(await registrarPartidoArbitrado(clienteFalso(errorSupabase).cliente, arbitraje)).toEqual(
 			{ ok: false, error: 'Impossible d’enregistrer le match : permission denied' }

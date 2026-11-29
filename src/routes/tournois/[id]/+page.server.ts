@@ -49,7 +49,9 @@ export const load: PageServerLoad = async ({ locals, params, parent, url }) => {
 		// `/tournois/7?cree` al volver del formulario de creación.
 		recienCreado: url.searchParams.has('cree'),
 		// `/tournois/7?enregistre` al volver de registrar un partido del cuadro.
-		recienRegistrado: url.searchParams.has('enregistre')
+		recienRegistrado: url.searchParams.has('enregistre'),
+		// `/tournois/7?arbitre` al volver de arbitrar un partido del cuadro (tarea 2.8b).
+		recienArbitrado: url.searchParams.has('arbitre')
 	};
 };
 

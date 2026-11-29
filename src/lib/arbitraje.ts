@@ -108,6 +108,8 @@ export type PartidoArbitrado = {
 	jugadorB: string;
 	formato: Formato;
 	puntos: Lado[];
+	/** Partido de un cuadro (tarea 2.8b): id del torneo. Sin él, es un entrenamiento. */
+	torneo?: number;
 };
 
 /** Clave del navegador (`localStorage`) donde se guarda el partido en curso. */
@@ -126,12 +128,26 @@ export function leerGuardado(texto: string | null): PartidoArbitrado | null {
 		return null;
 	}
 	if (typeof datos !== 'object' || datos === null) return null;
-	const { jugadorA, jugadorB, formato, puntos } = datos as Record<string, unknown>;
+	const { jugadorA, jugadorB, formato, puntos, torneo } = datos as Record<string, unknown>;
 	if (typeof jugadorA !== 'string' || typeof jugadorB !== 'string') return null;
 	if (!esFormato(formato) || typeof puntos !== 'string') return null;
 	const lista = puntosDesdeTexto(puntos);
 	if (lista === null) return null;
-	return { jugadorA, jugadorB, formato, puntos: lista };
+	if (torneo === undefined) return { jugadorA, jugadorB, formato, puntos: lista };
+	if (typeof torneo !== 'number' || !Number.isSafeInteger(torneo) || torneo <= 0) return null;
+	return { jugadorA, jugadorB, formato, puntos: lista, torneo };
+}
+
+/**
+ * ¿Es el mismo partido? Mismos jugadores (en cualquier orden) y mismo torneo, o los
+ * dos sin torneo. Sirve para retomar el partido guardado al volver desde el cuadro.
+ */
+export function esMismoPartido(
+	uno: Pick<PartidoArbitrado, 'jugadorA' | 'jugadorB' | 'torneo'>,
+	otro: Pick<PartidoArbitrado, 'jugadorA' | 'jugadorB' | 'torneo'>
+): boolean {
+	const jugadores = (p: typeof uno) => [p.jugadorA, p.jugadorB].sort().join(' ');
+	return uno.torneo === otro.torneo && jugadores(uno) === jugadores(otro);
 }
 
 /** El partido como texto para guardarlo en el navegador (lo contrario de `leerGuardado`). */
