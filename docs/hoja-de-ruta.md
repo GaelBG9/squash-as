@@ -65,8 +65,10 @@ Cada tarea cabe en una conversación, es vertical (datos + lógica + tests + int
 - [x] 2.5 Clasificación general de torneos
       Criterio: un jugador campeón de un torneo y semifinalista de otro de la misma temporada tiene 150 puntos; solo cuentan los torneos de la temporada elegida; los partidos de entrenamiento no suman nada (R4, R21).
       Nota: los puntos salen solo de las plazas con `cuadro = 'principal'`; la consolación (ronda 5 incluida) no da puntos (R20).
-- [ ] 2.6 Estadísticas por jugador
+- [x] 2.6 Estadísticas por jugador
       Criterio: un jugador con 3 partidos confirmados, 2 ganados, ve "2 victoires / 1 défaite - 67 %", además de juegos y puntos ganados/perdidos; los partidos pendientes o rechazados no cuentan (R1).
+      Nota: tus estadísticas salen en Accueil y las de todos en `/statistiques`. Un empate cuenta como partido jugado en el porcentaje (R12).
+      Nota: apareció en la 2.6. Supabase devuelve como mucho 1000 filas por consulta, y `/statistiques` lee todos los partidos confirmados de una vez: cuando el club se acerque a 1000 partidos, leerlos por páginas o calcular las estadísticas en SQL.
 - [ ] 2.7 Emparejamiento automático de los jueves (admin)
       Criterio: el admin marca a los presentes y genera los partidos: cada jugador recibe exactamente un rival de su mismo grupo, con el rating más cercano posible; si un grupo es impar, un jugador de ese grupo elegido al azar descansa (R22).
       Nota: la lista de presentes no se guarda tras generar los partidos (el control de asistencia está excluido, sección 3 del cahier).
