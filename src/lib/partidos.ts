@@ -12,9 +12,9 @@ export type Partido = {
 	fecha: string;
 	tipo: 'entrenamiento' | 'torneo';
 	formato: Formato;
-	/** Quien registró el partido (R13). */
+	/** Quien registró el partido (R13), o el jugador A elegido por el árbitro (R23). */
 	jugador_a: string;
-	/** El rival, el único que puede confirmarlo o rechazarlo (R2). */
+	/** El rival, que lo confirma o rechaza (R2). Si arbitró un tercero, vale cualquiera de los dos. */
 	jugador_b: string;
 	/** `null` = empate (solo en formato libre). */
 	ganador: string | null;
@@ -97,6 +97,52 @@ export async function registrarPartido(
 	}
 }
 
+/** Jugadores entre los que se puede arbitrar un partido: todos, yo incluido, por nombre. */
+export async function leerJugadoresArbitrables(
+	cliente: ClienteSupabase
+): Promise<Resultado<Rival[]>> {
+	try {
+		const { data, error } = await cliente
+			.from('jugadores')
+			.select('id, nombre')
+			.order('nombre')
+			.overrideTypes<Rival[], { merge: false }>();
+		if (error) return { ok: false, error: `Impossible de lire les joueurs : ${error.message}` };
+		return { ok: true, datos: data ?? [] };
+	} catch (e) {
+		return { ok: false, error: errorDeRed(e) };
+	}
+}
+
+export type DatosArbitraje = {
+	jugadorA: string;
+	jugadorB: string;
+	formato: Formato;
+	juegos: Juego[];
+};
+
+/**
+ * Registra un partido arbitrado (R23) con la función `registrar_partido_arbitrado`,
+ * que comprueba el marcador y lo deja "pendiente", con la fecha de hoy. Devuelve su id.
+ */
+export async function registrarPartidoArbitrado(
+	cliente: ClienteSupabase,
+	{ jugadorA, jugadorB, formato, juegos }: DatosArbitraje
+): Promise<Resultado<number>> {
+	try {
+		const { data, error } = (await cliente.rpc('registrar_partido_arbitrado', {
+			p_jugador_a: jugadorA,
+			p_jugador_b: jugadorB,
+			p_formato: formato,
+			p_juegos: juegos.map(({ a, b }) => ({ a, b }))
+		})) as { data: number | null; error: { message: string } | null };
+		if (error) return { ok: false, error: `Impossible d’enregistrer le match : ${error.message}` };
+		return { ok: true, datos: Number(data) };
+	} catch (e) {
+		return { ok: false, error: errorDeRed(e) };
+	}
+}
+
 /** Lo que el rival puede contestar a un partido pendiente. */
 export type Respuesta = Extract<EstadoPartido, 'confirmado' | 'rechazado'>;
 
@@ -143,7 +189,10 @@ export type MiPartido = {
 	/** Juegos en orden: `a` son mis puntos y `b` los del rival. */
 	juegos: Juego[];
 	registradoPorMi: boolean;
-	/** Puedo confirmarlo o rechazarlo: está pendiente y soy el rival (R2, R13). */
+	/**
+	 * Puedo confirmarlo o rechazarlo: está pendiente, lo juego y no lo registré yo.
+	 * Normalmente es el rival (R2, R13); si arbitró un tercero, cualquiera de los dos (R23).
+	 */
 	puedoResponder: boolean;
 	/** Confirmado solo, sin respuesta del rival (R8). */
 	validadoAutomaticamente: boolean;
@@ -173,7 +222,7 @@ export function desdeMiPunto(fila: FilaPartido, idUsuario: string): MiPartido {
 		registradoPorMi: fila.registrado_por === idUsuario,
 		puedoResponder:
 			fila.estado === 'pendiente' &&
-			fila.jugador_b === idUsuario &&
+			(fila.jugador_a === idUsuario || fila.jugador_b === idUsuario) &&
 			fila.registrado_por !== idUsuario,
 		validadoAutomaticamente: fila.validado_automaticamente,
 		validacionAutomaticaEl:

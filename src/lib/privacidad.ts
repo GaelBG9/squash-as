@@ -129,8 +129,8 @@ export const DATOS_GUARDADOS: readonly DatoGuardado[] = [
 		columnas: ['juegos.partido', 'juegos.numero', 'juegos.puntos_a', 'juegos.puntos_b']
 	},
 	{
-		dato: 'Qui a enregistré un match, et quand',
-		para: 'Savoir qui doit le confirmer et le valider automatiquement s’il reste sans réponse 15 jours.',
+		dato: 'Qui a enregistré un match (l’un des joueurs ou l’arbitre), et quand',
+		para: 'Savoir qui peut le confirmer et le valider automatiquement s’il reste sans réponse 15 jours.',
 		columnas: ['partidos.registrado_por', 'partidos.registrado_en']
 	},
 	{

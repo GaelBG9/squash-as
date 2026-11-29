@@ -4,8 +4,10 @@ import {
 	diaEnFrancia,
 	fechaCorta,
 	fechaValidacionAutomatica,
+	leerJugadoresArbitrables,
 	leerMisPartidos,
 	leerRespuestaAccion,
+	registrarPartidoArbitrado,
 	leerRivales,
 	esRespuesta,
 	registrarPartido,
@@ -20,6 +22,7 @@ import type { ClienteSupabase } from './supabase.ts';
 
 const ID_YO = '00000000-0000-4000-8000-0000000011c1';
 const ID_RIVAL = '00000000-0000-4000-8000-0000000011c2';
+const ID_ARBITRO = '00000000-0000-4000-8000-0000000011c3';
 
 type Respuesta = { data: unknown; error: { message: string } | null };
 
@@ -106,6 +109,61 @@ describe('registrarPartido', () => {
 		const resultado = await registrarPartido(cliente, registro);
 		expect(resultado.ok).toBe(false);
 		if (!resultado.ok) expect(resultado.error).toContain('fetch failed');
+	});
+});
+
+describe('registrarPartidoArbitrado', () => {
+	const arbitraje = {
+		jugadorA: ID_YO,
+		jugadorB: ID_RIVAL,
+		formato: 'mejor_de_3' as const,
+		juegos: [
+			{ a: 12, b: 10 },
+			{ a: 11, b: 4 }
+		]
+	};
+
+	it('llama a la función registrar_partido_arbitrado con los dos jugadores', async () => {
+		const { cliente, llamadas } = clienteFalso(datos(44));
+		expect(await registrarPartidoArbitrado(cliente, arbitraje)).toEqual({ ok: true, datos: 44 });
+		expect(llamadas).toEqual([
+			{
+				metodo: 'rpc',
+				argumentos: [
+					'registrar_partido_arbitrado',
+					{
+						p_jugador_a: ID_YO,
+						p_jugador_b: ID_RIVAL,
+						p_formato: 'mejor_de_3',
+						p_juegos: arbitraje.juegos
+					}
+				]
+			}
+		]);
+	});
+
+	it('errores de la base de datos y de red', async () => {
+		expect(await registrarPartidoArbitrado(clienteFalso(errorSupabase).cliente, arbitraje)).toEqual(
+			{ ok: false, error: 'Impossible d’enregistrer le match : permission denied' }
+		);
+		expect((await registrarPartidoArbitrado(clienteFalso(redCaida).cliente, arbitraje)).ok).toBe(
+			false
+		);
+	});
+});
+
+describe('leerJugadoresArbitrables', () => {
+	it('lista a todos los jugadores, yo incluido, por nombre', async () => {
+		const jugadores = [{ id: ID_YO, nombre: 'Yo Prueba' }];
+		const { cliente, llamadas } = clienteFalso(datos(jugadores));
+		expect(await leerJugadoresArbitrables(cliente)).toEqual({ ok: true, datos: jugadores });
+		expect(llamadas.some((l) => l.metodo === 'neq')).toBe(false);
+		expect(llamadas).toContainEqual({ metodo: 'order', argumentos: ['nombre'] });
+	});
+
+	it('errores de Supabase y de red', async () => {
+		expect((await leerJugadoresArbitrables(clienteFalso(errorSupabase).cliente)).ok).toBe(false);
+		expect((await leerJugadoresArbitrables(clienteFalso(redCaida).cliente)).ok).toBe(false);
 	});
 });
 
@@ -226,6 +284,15 @@ describe('desdeMiPunto', () => {
 		const registradoPorB = fila({ registrado_por: ID_RIVAL });
 		expect(desdeMiPunto(registradoPorB, ID_RIVAL).puedoResponder).toBe(false);
 		expect(desdeMiPunto(fila(), ID_YO).puedoResponder).toBe(false);
+	});
+
+	it('criterio de la 2.8: si arbitró un tercero, cualquiera de los dos jugadores responde', () => {
+		const arbitrado = fila({ registrado_por: ID_ARBITRO });
+		expect(desdeMiPunto(arbitrado, ID_YO).puedoResponder).toBe(true);
+		expect(desdeMiPunto(arbitrado, ID_RIVAL).puedoResponder).toBe(true);
+		expect(desdeMiPunto(arbitrado, ID_YO).registradoPorMi).toBe(false);
+		// El árbitro no juega: el partido no es suyo y no puede responder.
+		expect(desdeMiPunto(arbitrado, ID_ARBITRO).puedoResponder).toBe(false);
 	});
 
 	it('un partido ya confirmado o rechazado no se puede responder', () => {

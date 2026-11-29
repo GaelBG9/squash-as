@@ -75,9 +75,13 @@ Cada tarea cabe en una conversación, es vertical (datos + lógica + tests + int
 - [x] 2.6c Nuevos colores del modo oscuro
       Criterio: en modo oscuro, fondos gris neutro (estilo « Ardoise »), el verde solo para el acento y las victorias; textos legibles en todas las páginas, también en la página de error.
       Nota: pedido por Gaël al ver la 2.6b (el modo oscuro, todo en verde, no le gustaba). El modo claro no cambia.
-- [ ] 2.8 Arbitraje en directo: marcador punto a punto
+- [x] 2.8 Arbitraje en directo: marcador punto a punto
       Criterio: cualquier jugador conectado abre un marcador para dos jugadores y un formato, apunta cada punto y puede deshacer el último; con 10-10 el juego no termina con 11-10 sino con 12-10; al terminar el partido se registra como "pendiente" con todos sus juegos y sigue el circuito normal de confirmación; si arbitra un tercero, cualquiera de los dos jugadores puede confirmarlo o rechazarlo (R23).
       Nota: el marcador vive solo en el móvil del árbitro (nadie más lo ve en directo); decidir al empezar si se guarda en el navegador para no perderlo al recargar la página.
+      Nota: el SQL está en `supabase/sql/0014_arbitraje.sql` y sus tests en `supabase/tests/0014_arbitraje.sql`. El marcador se guarda en el navegador (`localStorage`) tras cada punto; la página es `/arbitrage`.
+- [ ] 2.8b Arbitrar un partido de torneo desde el cuadro
+      Criterio: en `/tournois/[id]`, al tocar un cruce del cuadro con sus dos jugadores y sin partido registrado, se abre el marcador de `/arbitrage` con esos dos jugadores y al mejor de 3 o de 5; al terminar, el partido se registra como partido de ese torneo y, al confirmarse, el ganador avanza (R19, R23).
+      Nota: apareció en la 2.8 (pedido por Gaël). `registrar_partido_arbitrado` ya acepta `p_torneo` y comprueba el cruce; falta la interfaz.
 - [ ] 2.9 Anular un partido confirmado (admin)
       Criterio: el admin anula un partido confirmado, que pasa a "anulado"; los ratings de los dos jugadores y de todos sus rivales posteriores quedan como si ese partido no se hubiera jugado (R24).
       Nota: anular un partido cambia los ratings de los partidos que vinieron después; lo más simple y seguro es recalcular todo el historial Glicko-2 en orden cronológico (con unas decenas de jugadores es rápido).

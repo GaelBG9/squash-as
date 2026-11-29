@@ -3,10 +3,11 @@ import { ICONOS } from './iconos.ts';
 import { MENU, entradasMenu, esRutaActual, iniciales } from './navegacion.ts';
 
 describe('MENU', () => {
-	it('con sesión: inicio, mis partidos, clasificación, estadísticas y torneos', () => {
+	it('con sesión: inicio, mis partidos, arbitrar, clasificación, estadísticas y torneos', () => {
 		expect(entradasMenu(true).map((e) => e.ruta)).toEqual([
 			'/',
 			'/matchs',
+			'/arbitrage',
 			'/classement',
 			'/statistiques',
 			'/tournois'
