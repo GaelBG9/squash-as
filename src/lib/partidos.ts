@@ -3,8 +3,11 @@ import type { Jugador } from './jugadores.ts';
 import { errorDeRed, type Resultado } from './resultado.ts';
 import type { ClienteSupabase } from './supabase.ts';
 
-/** Estado de un partido: solo cuenta en las clasificaciones cuando está confirmado (R1). */
-export type EstadoPartido = 'pendiente' | 'confirmado' | 'rechazado';
+/**
+ * Estado de un partido: solo cuenta en las clasificaciones cuando está confirmado (R1).
+ * "anulado": confirmado y después anulado por el admin (R24).
+ */
+export type EstadoPartido = 'pendiente' | 'confirmado' | 'rechazado' | 'anulado';
 
 /** Fila de la tabla `partidos` (ver supabase/sql/0006_partidos.sql). */
 export type Partido = {
@@ -25,6 +28,8 @@ export type Partido = {
 	respondido_en: string | null;
 	/** Confirmado sin respuesta del rival a los 15 días (R8, tarea 1.4). */
 	validado_automaticamente: boolean;
+	/** Cuándo lo anuló el admin (R24, tarea 2.9); `null` si no está anulado. */
+	anulado_en: string | null;
 };
 
 /** Días sin respuesta tras los que un partido se confirma solo (R8). */
@@ -192,6 +197,8 @@ export type MiPartido = {
 	/** Juegos en orden: `a` son mis puntos y `b` los del rival. */
 	juegos: Juego[];
 	registradoPorMi: boolean;
+	/** Lo registró un árbitro que no juega (R23). */
+	arbitrado: boolean;
 	/**
 	 * Puedo confirmarlo o rechazarlo: está pendiente, lo juego y no lo registré yo.
 	 * Normalmente es el rival (R2, R13); si arbitró un tercero, cualquiera de los dos (R23).
@@ -223,6 +230,7 @@ export function desdeMiPunto(fila: FilaPartido, idUsuario: string): MiPartido {
 		resultado,
 		juegos,
 		registradoPorMi: fila.registrado_por === idUsuario,
+		arbitrado: fila.registrado_por !== fila.jugador_a && fila.registrado_por !== fila.jugador_b,
 		puedoResponder:
 			fila.estado === 'pendiente' &&
 			(fila.jugador_a === idUsuario || fila.jugador_b === idUsuario) &&
@@ -261,12 +269,90 @@ export async function leerMisPartidos(
 	}
 }
 
+/** Cuántos partidos confirmados enseña la página del admin (los más recientes). */
+export const LIMITE_TODOS_LOS_PARTIDOS = 200;
+
+/** Un partido confirmado visto por el admin en `/matchs/tous` (tarea 2.9). */
+export type PartidoDeLaLista = {
+	id: number;
+	fecha: string;
+	deTorneo: boolean;
+	nombreA: string;
+	nombreB: string;
+	/** Juegos en orden: `a` son los puntos del jugador A. */
+	juegos: Juego[];
+	/** Quién ganó: el jugador A, el B o nadie (empate, solo en formato libre). */
+	ganador: 'a' | 'b' | null;
+	validadoAutomaticamente: boolean;
+};
+
+/** Pasa una fila de la base de datos a la lista del admin. */
+export function aLaLista(fila: FilaPartido): PartidoDeLaLista {
+	return {
+		id: fila.id,
+		fecha: fila.fecha,
+		deTorneo: fila.tipo === 'torneo',
+		nombreA: fila.nombre_a?.nombre ?? 'Joueur inconnu',
+		nombreB: fila.nombre_b?.nombre ?? 'Joueur inconnu',
+		juegos: [...fila.juegos]
+			.sort((x, y) => x.numero - y.numero)
+			.map(({ puntos_a, puntos_b }) => ({ a: puntos_a, b: puntos_b })),
+		ganador: fila.ganador === null ? null : fila.ganador === fila.jugador_a ? 'a' : 'b',
+		validadoAutomaticamente: fila.validado_automaticamente
+	};
+}
+
+/** Los partidos confirmados de todos, del más reciente al más antiguo (para el admin). */
+export async function leerPartidosConfirmados(
+	cliente: ClienteSupabase
+): Promise<Resultado<PartidoDeLaLista[]>> {
+	try {
+		const { data, error } = await cliente
+			.from('partidos')
+			.select(
+				'*, juegos(numero, puntos_a, puntos_b), ' +
+					'nombre_a:jugadores!partidos_jugador_a_fkey(nombre), ' +
+					'nombre_b:jugadores!partidos_jugador_b_fkey(nombre)'
+			)
+			.eq('estado', 'confirmado')
+			.order('fecha', { ascending: false })
+			.order('respondido_en', { ascending: false })
+			.limit(LIMITE_TODOS_LOS_PARTIDOS)
+			.overrideTypes<FilaPartido[], { merge: false }>();
+		if (error) return { ok: false, error: `Impossible de lire les matchs : ${error.message}` };
+		return { ok: true, datos: (data ?? []).map(aLaLista) };
+	} catch (e) {
+		return { ok: false, error: errorDeRed(e) };
+	}
+}
+
+/**
+ * Anula un partido confirmado con la función `anular_partido` (solo el admin, R24):
+ * la base de datos comprueba que soy admin, quita sus plazas del cuadro si es de
+ * torneo y recalcula todos los ratings.
+ */
+export async function anularPartido(
+	cliente: ClienteSupabase,
+	partido: number
+): Promise<Resultado<null>> {
+	try {
+		const { error } = (await cliente.rpc('anular_partido', { p_partido: partido })) as {
+			error: { message: string } | null;
+		};
+		if (error) return { ok: false, error: `Impossible d’annuler le match : ${error.message}` };
+		return { ok: true, datos: null };
+	} catch (e) {
+		return { ok: false, error: errorDeRed(e) };
+	}
+}
+
 export function textoEstado(estado: EstadoPartido, automatico = false): string {
 	if (estado === 'confirmado' && automatico) return 'Confirmé automatiquement';
 	const textos: Record<EstadoPartido, string> = {
 		pendiente: 'En attente de confirmation',
 		confirmado: 'Confirmé',
-		rechazado: 'Refusé'
+		rechazado: 'Refusé',
+		anulado: 'Annulé'
 	};
 	return textos[estado];
 }

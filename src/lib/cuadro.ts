@@ -295,7 +295,8 @@ export type PartidoTorneo = {
 
 /**
  * El partido que cuenta para el cruce entre `uno` y `otro`: el confirmado o el
- * pendiente. Los rechazados no cuentan (el cruce se puede volver a registrar).
+ * pendiente. Los rechazados y los anulados no cuentan (el cruce se puede volver a
+ * registrar).
  */
 export function partidoDeCruce<P extends Omit<PartidoTorneo, 'id' | 'juegos'>>(
 	partidos: readonly P[],
@@ -305,6 +306,7 @@ export function partidoDeCruce<P extends Omit<PartidoTorneo, 'id' | 'juegos'>>(
 	const delCruce = partidos.filter(
 		(p) =>
 			p.estado !== 'rechazado' &&
+			p.estado !== 'anulado' &&
 			((p.jugador_a === uno && p.jugador_b === otro) ||
 				(p.jugador_a === otro && p.jugador_b === uno))
 	);

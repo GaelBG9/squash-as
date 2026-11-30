@@ -4,6 +4,7 @@
 	import ListaVacia from '#lib/componentes/ListaVacia.svelte';
 	import RespuestaPartido from '#lib/componentes/RespuestaPartido.svelte';
 	import { duracion } from '#lib/movimiento.ts';
+	import { esAdmin } from '#lib/perfil.ts';
 	import { fly } from 'svelte/transition';
 	import {
 		diaEnFrancia,
@@ -44,7 +45,8 @@
 		</p>
 		<p class="detalle">
 			{fechaCorta(partido.fecha)} · {textoFormato(partido.formato)}
-			{#if !partido.registradoPorMi}· enregistré par {partido.rival}{/if}
+			{#if partido.arbitrado}· arbitré{:else if !partido.registradoPorMi}· enregistré par
+				{partido.rival}{/if}
 		</p>
 		{#if partido.validacionAutomaticaEl}
 			<!-- R8: sin respuesta en 15 días, el partido se confirma solo. -->
@@ -75,6 +77,10 @@
 {/if}
 
 <a class="boton-enlace" href={resolve('/matchs/nouveau')}>Enregistrer un match</a>
+{#if esAdmin(data.perfil)}
+	<!-- Solo el admin: todos los partidos confirmados, para anular uno (tarea 2.9). -->
+	<a class="enlace-admin" href={resolve('/matchs/tous')}>Tous les matchs (annuler un match)</a>
+{/if}
 
 {#if form && 'respondido' in form}
 	<p class="confirmacion" role="status" in:fly={{ y: -8, duration: duracion(200) }}>
@@ -138,6 +144,13 @@
 		background: var(--color-superficie);
 	}
 
+	.enlace-admin {
+		justify-self: center;
+		display: flex;
+		align-items: center;
+		min-height: var(--altura-toque);
+	}
+
 	.lista {
 		display: grid;
 		gap: var(--espacio-3);
@@ -170,6 +183,13 @@
 		font-size: var(--texto-pequeno);
 		font-weight: 600;
 		background: var(--color-acento-suave);
+	}
+
+	.estado.rechazado,
+	.estado.anulado {
+		background: var(--color-superficie);
+		color: var(--color-texto-suave);
+		box-shadow: inset 0 0 0 1px var(--color-borde);
 	}
 
 	.estado.pendiente {

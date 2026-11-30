@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
+	aLaLista,
+	anularPartido,
 	desdeMiPunto,
+	leerPartidosConfirmados,
 	diaEnFrancia,
 	fechaCorta,
 	fechaValidacionAutomatica,
@@ -33,7 +36,7 @@ type Respuesta = { data: unknown; error: { message: string } | null };
 function clienteFalso(respuesta: () => Promise<Respuesta>) {
 	const llamadas: { metodo: string; argumentos: unknown[] }[] = [];
 	const consulta: Record<string, (...argumentos: unknown[]) => unknown> = {};
-	for (const metodo of ['from', 'select', 'eq', 'neq', 'or', 'order']) {
+	for (const metodo of ['from', 'select', 'eq', 'neq', 'or', 'order', 'limit']) {
 		consulta[metodo] = (...argumentos) => {
 			llamadas.push({ metodo, argumentos });
 			return consulta;
@@ -240,6 +243,7 @@ function fila(cambios: Partial<FilaPartido> = {}): FilaPartido {
 		registrado_en: '2026-11-27T18:00:00Z',
 		respondido_en: null,
 		validado_automaticamente: false,
+		anulado_en: null,
 		// Desordenados a propósito: se ordenan por número.
 		juegos: [
 			{ numero: 3, puntos_a: 11, puntos_b: 5 },
@@ -269,6 +273,7 @@ describe('desdeMiPunto', () => {
 				{ a: 11, b: 8 }
 			],
 			registradoPorMi: true,
+			arbitrado: false,
 			puedoResponder: false,
 			validadoAutomaticamente: false,
 			// Registrado el 27 nov. a las 18:00 UTC: se valida solo 15 días después.
@@ -297,6 +302,7 @@ describe('desdeMiPunto', () => {
 		expect(desdeMiPunto(arbitrado, ID_YO).puedoResponder).toBe(true);
 		expect(desdeMiPunto(arbitrado, ID_RIVAL).puedoResponder).toBe(true);
 		expect(desdeMiPunto(arbitrado, ID_YO).registradoPorMi).toBe(false);
+		expect(desdeMiPunto(arbitrado, ID_YO).arbitrado).toBe(true);
 		// El árbitro no juega: el partido no es suyo y no puede responder.
 		expect(desdeMiPunto(arbitrado, ID_ARBITRO).puedoResponder).toBe(false);
 	});
@@ -376,11 +382,77 @@ describe('leerMisPartidos', () => {
 	});
 });
 
+describe('partidos de todos para el admin (2.9)', () => {
+	it('aLaLista: nombres, juegos en orden desde el jugador A y quién ganó', () => {
+		expect(aLaLista(fila({ estado: 'confirmado', respondido_en: '2026-11-28T10:00:00Z' }))).toEqual(
+			{
+				id: 7,
+				fecha: '2026-11-27',
+				deTorneo: false,
+				nombreA: 'Yo Prueba',
+				nombreB: 'Rival Prueba',
+				juegos: [
+					{ a: 11, b: 7 },
+					{ a: 9, b: 11 },
+					{ a: 11, b: 5 },
+					{ a: 11, b: 8 }
+				],
+				ganador: 'a',
+				validadoAutomaticamente: false
+			}
+		);
+		expect(aLaLista(fila({ ganador: ID_RIVAL, tipo: 'torneo' }))).toMatchObject({
+			ganador: 'b',
+			deTorneo: true
+		});
+		expect(aLaLista(fila({ ganador: null, nombre_a: null })).ganador).toBeNull();
+		expect(aLaLista(fila({ nombre_a: null })).nombreA).toBe('Joueur inconnu');
+	});
+
+	it('leerPartidosConfirmados: solo los confirmados, los más recientes primero', async () => {
+		const { cliente, llamadas } = clienteFalso(datos([fila({ estado: 'confirmado' })]));
+		const leido = await leerPartidosConfirmados(cliente);
+		expect(leido.ok && leido.datos.map((p) => p.id)).toEqual([7]);
+		expect(llamadas).toContainEqual({ metodo: 'eq', argumentos: ['estado', 'confirmado'] });
+		expect(llamadas).toContainEqual({
+			metodo: 'order',
+			argumentos: ['fecha', { ascending: false }]
+		});
+		expect(llamadas).toContainEqual({ metodo: 'limit', argumentos: [200] });
+	});
+
+	it('leerPartidosConfirmados: errores de Supabase y de red', async () => {
+		expect((await leerPartidosConfirmados(clienteFalso(errorSupabase).cliente)).ok).toBe(false);
+		expect((await leerPartidosConfirmados(clienteFalso(redCaida).cliente)).ok).toBe(false);
+	});
+
+	it('anularPartido llama a la función anular_partido', async () => {
+		const { cliente, llamadas } = clienteFalso(datos(null));
+		expect(await anularPartido(cliente, 7)).toEqual({ ok: true, datos: null });
+		expect(llamadas).toEqual([{ metodo: 'rpc', argumentos: ['anular_partido', { p_partido: 7 }] }]);
+	});
+
+	it('anularPartido devuelve el mensaje de la base de datos', async () => {
+		const { cliente } = clienteFalso(() =>
+			Promise.resolve({
+				data: null,
+				error: { message: 'Seul un match confirmé peut être annulé.' }
+			})
+		);
+		expect(await anularPartido(cliente, 7)).toEqual({
+			ok: false,
+			error: 'Impossible d’annuler le match : Seul un match confirmé peut être annulé.'
+		});
+		expect((await anularPartido(clienteFalso(redCaida).cliente, 7)).ok).toBe(false);
+	});
+});
+
 describe('textos de los partidos', () => {
 	it('criterio de la 1.1: el partido se muestra pendiente', () => {
 		expect(textoEstado('pendiente')).toBe('En attente de confirmation');
 		expect(textoEstado('confirmado')).toBe('Confirmé');
 		expect(textoEstado('rechazado')).toBe('Refusé');
+		expect(textoEstado('anulado')).toBe('Annulé');
 	});
 
 	it('"automático" solo cambia el texto de un partido confirmado', () => {
