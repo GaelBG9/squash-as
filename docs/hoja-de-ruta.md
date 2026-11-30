@@ -83,10 +83,11 @@ Cada tarea cabe en una conversación, es vertical (datos + lógica + tests + int
       Criterio: en `/tournois/[id]`, al tocar un cruce del cuadro con sus dos jugadores y sin partido registrado, se abre el marcador de `/arbitrage` con esos dos jugadores y al mejor de 3 o de 5; al terminar, el partido se registra como partido de ese torneo y, al confirmarse, el ganador avanza (R19, R23).
       Nota: apareció en la 2.8 (pedido por Gaël). `registrar_partido_arbitrado` ya acepta `p_torneo` y comprueba el cruce; falta la interfaz.
       Nota: el botón « Arbitrer » sale en cada cruce con sus dos jugadores y sin partido, para cualquier conectado (R23); lleva a `/arbitrage?tournoi=…&a=…&b=…`. Sin SQL nuevo.
-- [ ] 2.9 Anular un partido confirmado (admin)
+- [x] 2.9 Anular un partido confirmado (admin)
       Criterio: el admin anula un partido confirmado, que pasa a "anulado"; los ratings de los dos jugadores y de todos sus rivales posteriores quedan como si ese partido no se hubiera jugado (R24).
       Nota: anular un partido cambia los ratings de los partidos que vinieron después; lo más simple y seguro es recalcular todo el historial Glicko-2 en orden cronológico (con unas decenas de jugadores es rápido).
       Nota: apareció en la 2.4. Si el partido anulado es de torneo, su ganador ya avanzó en el cuadro (y, en primera ronda, su perdedor entró en la consolación); decidir qué pasa con esas plazas y con los partidos jugados después.
+      Nota: decidido con Gaël: un partido de torneo solo se anula si ninguno de los dos ha jugado después en ese torneo; sus plazas se quitan y el cruce queda libre (R24). El SQL está en `supabase/sql/0015_anular_partido.sql` y sus tests en `supabase/tests/0015_anular_partido.sql`; la página es `/matchs/tous` (solo el admin, los 200 confirmados más recientes).
 - [ ] 2.10 Desactivar o eliminar cuentas (admin)
       Nota: hoy la base de datos impide borrar a un jugador que tiene partidos (para no perder el historial del rival); decidir qué hacer con ellos antes de escribir el criterio.
 - [ ] 2.11 Editar o borrar un torneo (admin)
