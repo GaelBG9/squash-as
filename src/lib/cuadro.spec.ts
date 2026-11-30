@@ -223,10 +223,11 @@ describe('partidos de torneo (R19, tarea 2.3)', () => {
 		expect(partidoDeCruce([pendiente, confirmado], 'j1', 'j4')).toBe(confirmado);
 	});
 
-	it('partidoDeCruce: un rechazado no cuenta, ni un partido de otros jugadores', () => {
+	it('partidoDeCruce: un rechazado o anulado no cuenta, ni un partido de otros jugadores', () => {
 		const rechazado = partido({ estado: 'rechazado' });
+		const anulado = partido({ id: 5, estado: 'anulado' });
 		const otros = partido({ jugador_a: 'j2', jugador_b: 'j3' });
-		expect(partidoDeCruce([rechazado, otros], 'j1', 'j4')).toBeNull();
+		expect(partidoDeCruce([rechazado, anulado, otros], 'j1', 'j4')).toBeNull();
 	});
 
 	it('juegosDesde: los puntos contados desde cada jugador, en orden', () => {

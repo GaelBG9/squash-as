@@ -42,7 +42,8 @@ export const COLUMNAS_GUARDADAS = {
 		registrado_por: true,
 		registrado_en: true,
 		respondido_en: true,
-		validado_automaticamente: true
+		validado_automaticamente: true,
+		anulado_en: true
 	} satisfies Record<keyof Partido, true>,
 	/** Visible para todos los jugadores conectados (tarea 1.1). */
 	juegos: {
@@ -110,7 +111,7 @@ export const DATOS_GUARDADOS: readonly DatoGuardado[] = [
 		columnas: ['jugadores.id', 'jugadores_privado.id', 'jugadores.creado_en']
 	},
 	{
-		dato: 'Matchs : adversaire, date, type, format, gagnant et statut (en attente, confirmé ou refusé)',
+		dato: 'Matchs : adversaire, date, type, format, gagnant et statut (en attente, confirmé, refusé ou annulé)',
 		para: 'Permettre à ton adversaire de confirmer le résultat et calculer les classements et les statistiques.',
 		columnas: [
 			'partidos.id',
@@ -137,6 +138,11 @@ export const DATOS_GUARDADOS: readonly DatoGuardado[] = [
 		dato: 'Date de la réponse à un match (confirmation ou refus), et si le match a été confirmé automatiquement après 15 jours sans réponse',
 		para: 'Savoir quand et comment un match a été confirmé, pour vérifier un résultat en cas de doute.',
 		columnas: ['partidos.respondido_en', 'partidos.validado_automaticamente']
+	},
+	{
+		dato: 'Date d’annulation d’un match par l’administrateur',
+		para: 'Savoir qu’un match confirmé par erreur ne compte plus, et depuis quand.',
+		columnas: ['partidos.anulado_en']
 	},
 	{
 		dato: 'Historique de ton niveau Glicko-2 après chaque match confirmé',
