@@ -88,14 +88,18 @@ Cada tarea cabe en una conversación, es vertical (datos + lógica + tests + int
       Nota: anular un partido cambia los ratings de los partidos que vinieron después; lo más simple y seguro es recalcular todo el historial Glicko-2 en orden cronológico (con unas decenas de jugadores es rápido).
       Nota: apareció en la 2.4. Si el partido anulado es de torneo, su ganador ya avanzó en el cuadro (y, en primera ronda, su perdedor entró en la consolación); decidir qué pasa con esas plazas y con los partidos jugados después.
       Nota: decidido con Gaël: un partido de torneo solo se anula si ninguno de los dos ha jugado después en ese torneo; sus plazas se quitan y el cruce queda libre (R24). El SQL está en `supabase/sql/0015_anular_partido.sql` y sus tests en `supabase/tests/0015_anular_partido.sql`; la página es `/matchs/tous` (solo el admin, los 200 confirmados más recientes).
-- [ ] 2.10 Desactivar o eliminar cuentas (admin)
+- [x] 2.10 Desactivar o eliminar cuentas (admin)
+      Criterio: desde `/joueurs` (solo el admin), desactivar a un jugador le impide conectarse y lo quita de las clasificaciones y de las listas, y reactivarlo lo devuelve todo; eliminar a un jugador con partidos lo deja como « Joueur supprimé » sin email y sin cambiar ningún rating; eliminar a uno sin partidos lo borra del todo (R27, R28).
       Nota: hoy la base de datos impide borrar a un jugador que tiene partidos (para no perder el historial del rival); decidir qué hacer con ellos antes de escribir el criterio.
+      Nota: decidido con Gaël: eliminar = anonimizar si tiene historial; desactivar = sin acceso y oculto, reactivable. El SQL está en `supabase/sql/0016_cuentas.sql` y sus tests en `supabase/tests/0016_cuentas.sql`; la página es `/joueurs`, enlazada desde Accueil solo para el admin.
 - [ ] 2.11 Editar o borrar un torneo (admin)
       Nota: apareció en la 2.1, que solo crea torneos. Decidir qué pasa con un torneo que ya tiene cuadro o partidos.
 - [x] 2.12 Gráficas de evolución en Statistiques
       Criterio: `/statistiques` muestra arriba « Mes statistiques » en detalle: la evolución de tu rating Glicko-2 partido a partido (a partir de `historial_rating`), de tu puesto en las dos clasificaciones (nivel y torneos de la temporada), de tu % de victorias, y las jauges de siempre. Debajo, « Les autres joueurs » en compacto (nombre, mini curva de rating, % de victorias); al tocar uno se abre `/statistiques/[id]` con la misma vista detallada que la tuya.
       Nota: apareció en la 2.6b (pedido por Gaël). El puesto en el pasado no está guardado: se reconstruye repitiendo `historial_rating` (nivel, medido al final de cada día con partidos) y los torneos de la temporada (torneos, tras cada torneo). Gráficas dibujadas a mano en SVG, sin dependencia.
       Nota: apareció en la 2.12. `historial_rating` tiene dos filas por partido y Supabase devuelve como mucho 1000 filas por consulta: hacia los 500 partidos confirmados, leerlo por páginas (como los partidos de la 2.6).
+- [ ] 2.13 Asignar el grupo y el rol desde `/joueurs` (admin)
+      Nota: apareció en la 2.10. Hoy el grupo (R9) solo se puede asignar con SQL en el panel de Supabase; la página `/joueurs` ya lista a todos los jugadores para el admin.
 
 ## Futuro
 

@@ -160,15 +160,19 @@ export async function leerPartidosConfirmados(
 	}
 }
 
-/** Nombres de todos los jugadores, para la página de estadísticas. */
-export async function leerNombres(
-	cliente: ClienteSupabase
-): Promise<Resultado<{ id: string; nombre: string }[]>> {
+/** Nombre de un jugador y si está activo (R27), para la página de estadísticas. */
+export type NombreJugador = { id: string; nombre: string; activo: boolean };
+
+/**
+ * Nombres de todos los jugadores, también los desactivados: sus partidos pasados
+ * siguen contando y sus rivales los ven con su nombre.
+ */
+export async function leerNombres(cliente: ClienteSupabase): Promise<Resultado<NombreJugador[]>> {
 	try {
 		const { data, error } = await cliente
 			.from('jugadores')
-			.select('id, nombre')
-			.overrideTypes<{ id: string; nombre: string }[], { merge: false }>();
+			.select('id, nombre, activo')
+			.overrideTypes<NombreJugador[], { merge: false }>();
 		if (error) return { ok: false, error: `Impossible de lire les joueurs : ${error.message}` };
 		return { ok: true, datos: data ?? [] };
 	} catch (e) {

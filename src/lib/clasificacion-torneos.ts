@@ -109,8 +109,10 @@ export async function leerPlazasPrincipales(
 		const { data, error } = await cliente
 			.from('cuadros')
 			// Sigue las claves foráneas cuadros → torneos y cuadros → jugadores.
-			.select('torneo, ronda, torneos(temporada), jugadores(id, nombre)')
+			// `!inner` + el filtro: solo las plazas de jugadores activos (R27).
+			.select('torneo, ronda, torneos(temporada), jugadores!inner(id, nombre)')
 			.eq('cuadro', 'principal')
+			.eq('jugadores.activo', true)
 			// Sin jugador es un exento: no da puntos a nadie.
 			.not('jugador', 'is', null)
 			.overrideTypes<FilaPlaza[], { merge: false }>();

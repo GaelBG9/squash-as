@@ -1,4 +1,5 @@
 import { miPuesto, proximoTorneo } from '#lib/accueil.ts';
+import { mensajeErrorLogin } from '#lib/sesion.ts';
 import { construirClasificacion, hoyEnFrancia, leerClasificacion } from '#lib/clasificacion.ts';
 import {
 	construirClasificacionTorneos,
@@ -19,10 +20,7 @@ function mapear<T, U>(resultado: Resultado<T>, f: (datos: T) => U): Resultado<U>
 // sesión, el panel de Accueil (tarea 2.6b): mis puestos, los partidos que esperan mi
 // confirmación, mis estadísticas (historia 7) y el próximo torneo.
 export const load: PageServerLoad = async ({ url, locals }) => {
-	const errorLogin =
-		url.searchParams.get('error') === 'login'
-			? 'La connexion avec Google n’a pas abouti. Réessaie.'
-			: null;
+	const errorLogin = mensajeErrorLogin(url.searchParams.get('error'));
 
 	const usuario = locals.supabase ? await locals.obtenerUsuario() : null;
 	if (!locals.supabase || !usuario) return { errorLogin, panel: null };

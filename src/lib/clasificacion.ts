@@ -107,7 +107,7 @@ export function construirClasificacion(
 
 type Resultado<T> = { ok: true; datos: T } | { ok: false; error: string };
 
-/** Lee de Supabase los jugadores con al menos un partido confirmado y su historial. */
+/** Lee de Supabase los jugadores activos con al menos un partido confirmado y su historial. */
 export async function leerClasificacion(
 	cliente: ClienteSupabase
 ): Promise<Resultado<FilaClasificacion[]>> {
@@ -117,6 +117,8 @@ export async function leerClasificacion(
 			// `!inner`: solo los jugadores con al menos una fila en `historial_rating`,
 			// es decir, con al menos un partido confirmado (como un JOIN de SQL).
 			.select('id, nombre, grupo, rating, rd, volatilidad, historial_rating!inner(fecha)')
+			// Los jugadores desactivados o eliminados no salen en la clasificación (R27).
+			.eq('activo', true)
 			.overrideTypes<FilaClasificacion[], { merge: false }>();
 		if (error) {
 			return { ok: false, error: `Impossible de lire le classement : ${error.message}` };

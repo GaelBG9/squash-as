@@ -24,8 +24,8 @@ const BIEN: Record<string, RespuestaConsulta> = {
 	partidos: { data: PARTIDOS, error: null },
 	jugadores: {
 		data: [
-			{ id: ID_YO, nombre: 'Zoé' },
-			{ id: ID_BRUNO, nombre: 'Bruno' }
+			{ id: ID_YO, nombre: 'Zoé', activo: true },
+			{ id: ID_BRUNO, nombre: 'Bruno', activo: true }
 		],
 		error: null
 	},

@@ -162,11 +162,12 @@ describe('registrarPartidoArbitrado', () => {
 });
 
 describe('leerJugadoresArbitrables', () => {
-	it('lista a todos los jugadores, yo incluido, por nombre', async () => {
+	it('lista a los jugadores activos, yo incluido, por nombre', async () => {
 		const jugadores = [{ id: ID_YO, nombre: 'Yo Prueba' }];
 		const { cliente, llamadas } = clienteFalso(datos(jugadores));
 		expect(await leerJugadoresArbitrables(cliente)).toEqual({ ok: true, datos: jugadores });
 		expect(llamadas.some((l) => l.metodo === 'neq')).toBe(false);
+		expect(llamadas).toContainEqual({ metodo: 'eq', argumentos: ['activo', true] });
 		expect(llamadas).toContainEqual({ metodo: 'order', argumentos: ['nombre'] });
 	});
 
@@ -213,11 +214,12 @@ describe('responderPartido', () => {
 });
 
 describe('leerRivales', () => {
-	it('lista a todos menos a mí, por nombre', async () => {
+	it('lista a los activos menos a mí, por nombre', async () => {
 		const rivales = [{ id: ID_RIVAL, nombre: 'Rival Prueba' }];
 		const { cliente, llamadas } = clienteFalso(datos(rivales));
 		expect(await leerRivales(cliente, ID_YO)).toEqual({ ok: true, datos: rivales });
 		expect(llamadas).toContainEqual({ metodo: 'from', argumentos: ['jugadores'] });
+		expect(llamadas).toContainEqual({ metodo: 'eq', argumentos: ['activo', true] });
 		expect(llamadas).toContainEqual({ metodo: 'neq', argumentos: ['id', ID_YO] });
 		expect(llamadas).toContainEqual({ metodo: 'order', argumentos: ['nombre'] });
 	});

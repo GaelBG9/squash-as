@@ -49,7 +49,7 @@ export type JuegoGuardado = { partido: number; numero: number; puntos_a: number;
 
 export type Rival = Pick<Jugador, 'id' | 'nombre'>;
 
-/** Jugadores contra los que puedo registrar un partido: todos menos yo, por nombre. */
+/** Jugadores contra los que puedo registrar un partido: los activos menos yo, por nombre. */
 export async function leerRivales(
 	cliente: ClienteSupabase,
 	idUsuario: string
@@ -58,6 +58,8 @@ export async function leerRivales(
 		const { data, error } = await cliente
 			.from('jugadores')
 			.select('id, nombre')
+			// Un jugador desactivado no puede jugar partidos nuevos (R27).
+			.eq('activo', true)
 			.neq('id', idUsuario)
 			.order('nombre')
 			.overrideTypes<Rival[], { merge: false }>();
@@ -102,7 +104,7 @@ export async function registrarPartido(
 	}
 }
 
-/** Jugadores entre los que se puede arbitrar un partido: todos, yo incluido, por nombre. */
+/** Jugadores entre los que se puede arbitrar un partido: los activos, yo incluido, por nombre. */
 export async function leerJugadoresArbitrables(
 	cliente: ClienteSupabase
 ): Promise<Resultado<Rival[]>> {
@@ -110,6 +112,7 @@ export async function leerJugadoresArbitrables(
 		const { data, error } = await cliente
 			.from('jugadores')
 			.select('id, nombre')
+			.eq('activo', true)
 			.order('nombre')
 			.overrideTypes<Rival[], { merge: false }>();
 		if (error) return { ok: false, error: `Impossible de lire les joueurs : ${error.message}` };

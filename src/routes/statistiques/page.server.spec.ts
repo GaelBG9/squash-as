@@ -46,9 +46,9 @@ const HISTORIAL = [
 ];
 
 const NOMBRES = [
-	{ id: ID_YO, nombre: 'Zoé' },
-	{ id: 'r', nombre: 'Bruno' },
-	{ id: 'sin-partidos', nombre: 'Aline' }
+	{ id: ID_YO, nombre: 'Zoé', activo: true },
+	{ id: 'r', nombre: 'Bruno', activo: true },
+	{ id: 'sin-partidos', nombre: 'Aline', activo: true }
 ];
 
 /** Cliente falso: cada tabla devuelve su respuesta; apunta qué se pide a Supabase. */
@@ -150,12 +150,26 @@ describe('load de las estadísticas', () => {
 		const cliente = clienteFalso({
 			...BIEN,
 			partidos: { data: [{ ...PARTIDOS[0], jugador_a: 'r', jugador_b: 'otro' }], error: null },
-			jugadores: { data: [...NOMBRES, { id: 'otro', nombre: 'Otto' }], error: null }
+			jugadores: { data: [...NOMBRES, { id: 'otro', nombre: 'Otto', activo: true }], error: null }
 		});
 		expect(await cargar(cliente)).toMatchObject({
 			yo: null,
 			jugadores: { ok: true, datos: [{ id: 'r' }, { id: 'otro' }] }
 		});
+	});
+
+	it('un jugador desactivado no sale en « Les autres joueurs » (R27)', async () => {
+		const cliente = clienteFalso({
+			...BIEN,
+			jugadores: {
+				data: NOMBRES.map((j) => (j.id === 'r' ? { ...j, activo: false } : j)),
+				error: null
+			}
+		});
+		const datos = await cargar(cliente);
+		expect((datos as { jugadores: { datos: unknown[] } }).jugadores.datos).toEqual([]);
+		// Sus partidos siguen contando en tus estadísticas.
+		expect(datos).toMatchObject({ yo: { estadisticas: { partidos: 3 } } });
 	});
 
 	it('si falla el historial, las cifras se ven igual y las gráficas muestran el error', async () => {

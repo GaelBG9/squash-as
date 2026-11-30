@@ -99,12 +99,13 @@ export async function leerTorneo(
 	}
 }
 
-/** Todos los jugadores, por nombre: el admin elige entre ellos a quién inscribir. */
+/** Los jugadores activos, por nombre: el admin elige entre ellos a quién inscribir (R27). */
 export async function leerJugadores(cliente: ClienteSupabase): Promise<Resultado<Inscrito[]>> {
 	try {
 		const { data, error } = await cliente
 			.from('jugadores')
 			.select('id, nombre')
+			.eq('activo', true)
 			.order('nombre')
 			.overrideTypes<Inscrito[], { merge: false }>();
 		if (error) return { ok: false, error: `Impossible de lire les joueurs : ${error.message}` };

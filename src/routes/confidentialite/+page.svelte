@@ -102,8 +102,11 @@
 		<p>
 			Nous gardons tes données tant que tu es membre et que tu as un compte. Tu peux demander à tout
 			moment à consulter tes données, à les corriger ou à supprimer ton compte en écrivant à
-			<a href="mailto:{EMAIL_CONTACTO}">{EMAIL_CONTACTO}</a>. Si la réponse ne te convient pas, tu
-			peux déposer une réclamation auprès de l’autorité de protection des données de ton pays (en
+			<a href="mailto:{EMAIL_CONTACTO}">{EMAIL_CONTACTO}</a>. Quand ton compte est supprimé, ton
+			adresse e-mail et les données envoyées par Google sont effacées. Si tu as joué des matchs, ils
+			restent pour ne pas fausser les classements de tes adversaires, mais au nom de « Joueur
+			supprimé » : plus rien ne permet de savoir que c’était toi. Si la réponse ne te convient pas,
+			tu peux déposer une réclamation auprès de l’autorité de protection des données de ton pays (en
 			France, la CNIL).
 		</p>
 	</section>
