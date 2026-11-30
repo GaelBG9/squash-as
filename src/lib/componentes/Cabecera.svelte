@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { duracion } from '#lib/movimiento.ts';
 	import { iniciales } from '#lib/navegacion.ts';
+	import { NOMBRE_SITIO } from '#lib/sitio.ts';
 	import { slide } from 'svelte/transition';
 	import Icono from './Icono.svelte';
 	import Menu from './Menu.svelte';
@@ -27,7 +28,7 @@
 	<div class="barra">
 		<a class="marca" href={resolve('/')}>
 			<span class="pelota" aria-hidden="true"><span></span><span></span></span>
-			Squash AS
+			{NOMBRE_SITIO}
 		</a>
 		<!-- En pantalla grande el menú cabe en la barra; en el móvil va en el desplegable. -->
 		<div class="menu-pc">
@@ -80,9 +81,16 @@
 		font-family: var(--fuente-titulo);
 		font-size: 1.45rem;
 		font-weight: 700;
-		text-transform: uppercase;
+		/* Sin `text-transform`: el nombre se ve con sus mayúsculas exactas (AS, INSA). */
 		letter-spacing: 0.02em;
 		text-decoration: none;
+	}
+
+	/* Móviles estrechos (320 px): el nombre cabe en una línea junto al avatar y al menú. */
+	@media (max-width: 380px) {
+		.marca {
+			font-size: 1.2rem;
+		}
 	}
 
 	/* Pelota de competición: negra con dos puntos amarillos. */

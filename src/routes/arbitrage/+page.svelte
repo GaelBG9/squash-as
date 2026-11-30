@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tituloPagina } from '#lib/sitio.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
@@ -158,7 +159,7 @@
 </script>
 
 <svelte:head>
-	<title>Arbitrer un match · Squash AS</title>
+	<title>{tituloPagina('Arbitrer un match')}</title>
 </svelte:head>
 
 <section class="bloque" aria-labelledby="titulo">

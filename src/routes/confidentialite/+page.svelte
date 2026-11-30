@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { NOMBRE_SITIO, tituloPagina } from '#lib/sitio.ts';
 	import { resolve } from '$app/paths';
 	import {
 		DATOS_GUARDADOS,
@@ -10,11 +11,11 @@
 </script>
 
 <svelte:head>
-	<title>Politique de confidentialité · Squash AS</title>
+	<title>{tituloPagina('Politique de confidentialité')}</title>
 </svelte:head>
 
 <section class="bloque" aria-labelledby="titulo">
-	<p class="etiqueta">Squash AS</p>
+	<p class="etiqueta nombre-sitio">{NOMBRE_SITIO}</p>
 	<h1 id="titulo">Politique de confidentialité</h1>
 	<p class="texto-suave">Dernière mise à jour : {fechaLegible(ULTIMA_ACTUALIZACION)}</p>
 </section>
@@ -23,9 +24,9 @@
 	<section class="tarjeta">
 		<h2>Qui est responsable</h2>
 		<p>
-			Ce site est l’outil interne de l’AS de squash pour gérer les membres, les matchs, les
-			classements et les tournois. Le responsable des données est Gaël, administrateur de
-			l’application. Contact : <a href="mailto:{EMAIL_CONTACTO}">{EMAIL_CONTACTO}</a>.
+			Ce site est l’outil interne de l’{NOMBRE_SITIO} pour gérer les membres, les matchs, les classements
+			et les tournois. Le responsable des données est Gaël, administrateur de l’application. Contact :
+			<a href="mailto:{EMAIL_CONTACTO}">{EMAIL_CONTACTO}</a>.
 		</p>
 	</section>
 

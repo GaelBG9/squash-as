@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tituloPagina } from '#lib/sitio.ts';
 	import '@fontsource/barlow/400.css';
 	import '@fontsource/barlow/500.css';
 	import '@fontsource/barlow/600.css';
@@ -22,7 +23,7 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>Squash AS</title>
+	<title>{tituloPagina()}</title>
 </svelte:head>
 
 <BarraCarga />

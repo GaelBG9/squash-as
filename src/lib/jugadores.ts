@@ -15,6 +15,10 @@ export type Jugador = {
 	/** Glicko-2: cuánto varía el nivel con el tiempo (empieza en 0.06). */
 	volatilidad: number;
 	creado_en: string;
+	/** `false` si el admin ha desactivado o eliminado la cuenta (R27, R28). */
+	activo: boolean;
+	/** Fecha en la que el admin eliminó (anonimizó) la cuenta, o `null` (R28). */
+	eliminado_en: string | null;
 };
 
 /**

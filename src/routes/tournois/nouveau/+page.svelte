@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tituloPagina } from '#lib/sitio.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Boton from '#lib/componentes/Boton.svelte';
@@ -21,7 +22,7 @@
 </script>
 
 <svelte:head>
-	<title>Créer un tournoi · Squash AS</title>
+	<title>{tituloPagina('Créer un tournoi')}</title>
 </svelte:head>
 
 <section class="bloque" aria-labelledby="titulo">

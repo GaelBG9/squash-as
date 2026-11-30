@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { tituloPagina } from '#lib/sitio.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { textoError } from '#lib/errores.ts';
 </script>
 
 <svelte:head>
-	<title>{textoError(page.status)} · Squash AS</title>
+	<title>{tituloPagina(textoError(page.status))}</title>
 </svelte:head>
 
 <section class="bloque" aria-labelledby="titulo-error">

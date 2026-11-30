@@ -5,7 +5,7 @@ import type { JuegoGuardado, Partido } from './partidos.ts';
 export const EMAIL_CONTACTO = 'boennec.gael@gmail.com';
 
 /** Fecha de la última versión de la política (formato AAAA-MM-DD). */
-export const ULTIMA_ACTUALIZACION = '2026-11-27';
+export const ULTIMA_ACTUALIZACION = '2026-11-30';
 
 /**
  * Todas las columnas de las tablas con datos de jugadores. `satisfies` obliga a
@@ -22,7 +22,9 @@ export const COLUMNAS_GUARDADAS = {
 		rating: true,
 		rd: true,
 		volatilidad: true,
-		creado_en: true
+		creado_en: true,
+		activo: true,
+		eliminado_en: true
 	} satisfies Record<keyof Jugador, true>,
 	/** Visible solo para el propio jugador y el admin (R11). */
 	jugadores_privado: {
@@ -99,6 +101,11 @@ export const DATOS_GUARDADOS: readonly DatoGuardado[] = [
 		dato: 'Groupe (1 ou 2) et rôle (joueur ou administrateur)',
 		para: 'Organiser les cours et décider qui peut gérer les membres et les tournois. Seul l’administrateur peut les modifier.',
 		columnas: ['jugadores.grupo', 'jugadores.rol']
+	},
+	{
+		dato: 'Compte actif ou désactivé, et date de suppression du compte',
+		para: 'Ne plus afficher dans les classements un joueur qui a quitté l’AS, et savoir qu’un compte a été supprimé.',
+		columnas: ['jugadores.activo', 'jugadores.eliminado_en']
 	},
 	{
 		dato: 'Niveau Glicko-2 (classement, incertitude et volatilité)',

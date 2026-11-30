@@ -10,6 +10,7 @@
 	import { duracion } from '#lib/movimiento.ts';
 	import { fechaCorta, leerRespuestaAccion, textoMarcador, textoResultado } from '#lib/partidos.ts';
 	import { textoGrupo, textoNivel } from '#lib/perfil.ts';
+	import { NOMBRE_SITIO } from '#lib/sitio.ts';
 	import { fly } from 'svelte/transition';
 	import type { PageProps } from './$types';
 
@@ -163,7 +164,7 @@
 	<p class="aviso" role="alert">{data.perfil.error}</p>
 {:else}
 	<section class="bloque" aria-labelledby="bienvenida">
-		<p class="etiqueta">Squash de l’AS</p>
+		<p class="etiqueta nombre-sitio">{NOMBRE_SITIO}</p>
 		<h1 id="bienvenida">Matchs, classement et tournois</h1>
 		<p class="suave">Connecte-toi avec ton compte Google pour voir ton profil.</p>
 	</section>

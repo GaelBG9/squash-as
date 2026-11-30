@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tituloPagina } from '#lib/sitio.ts';
 	import { resolve } from '$app/paths';
 	import Avatar from '#lib/componentes/Avatar.svelte';
 	import ListaVacia from '#lib/componentes/ListaVacia.svelte';
@@ -62,7 +63,7 @@
 {/snippet}
 
 <svelte:head>
-	<title>Mes matchs · Squash AS</title>
+	<title>{tituloPagina('Mes matchs')}</title>
 </svelte:head>
 
 <section class="bloque" aria-labelledby="titulo">
