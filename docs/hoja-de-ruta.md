@@ -100,6 +100,9 @@ Cada tarea cabe en una conversación, es vertical (datos + lógica + tests + int
       Nota: apareció en la 2.12. `historial_rating` tiene dos filas por partido y Supabase devuelve como mucho 1000 filas por consulta: hacia los 500 partidos confirmados, leerlo por páginas (como los partidos de la 2.6).
 - [ ] 2.13 Asignar el grupo y el rol desde `/joueurs` (admin)
       Nota: apareció en la 2.10. Hoy el grupo (R9) solo se puede asignar con SQL en el panel de Supabase; la página `/joueurs` ya lista a todos los jugadores para el admin.
+- [x] 2.14 Nombre del sitio « AS Squash INSA Lyon » y logo de la pelota
+      Criterio: la cabecera, el título de cada pestaña, Accueil y `/confidentialite` dicen « AS Squash INSA Lyon » con esas mayúsculas exactas; el icono de la pestaña es una pelota negra con dos puntos amarillos en lugar del logo de Svelte; en un móvil de 320 px el nombre cabe en una línea junto al avatar y al menú.
+      Nota: pedido por Gaël. El nombre está en una sola constante, `NOMBRE_SITIO` de `src/lib/sitio.ts`; `src/error.html` lo repite a mano. De paso, la política de privacidad declara las columnas `activo` y `eliminado_en` de la 2.10, que se habían quedado sin explicar.
 
 ## Futuro
 
