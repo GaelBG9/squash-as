@@ -15,6 +15,9 @@ declare
 	rating_antes double precision;
 	resultado text;
 	v_j public.jugadores;
+	-- `auth.users` solo la lee el dueño de la base de datos, no la app: para mirarla,
+	-- el test deja un momento el papel `authenticated` (como en la limpieza).
+	v_usuario record;
 	fallo_esperado boolean;
 	i integer;
 begin
@@ -83,7 +86,10 @@ begin
 	if v_j.activo then
 		raise exception 'FALLO test 4: j3 sigue activo';
 	end if;
-	if (select banned_until from auth.users where id = j[3]) is null then
+	perform set_config('role', 'none', true);
+	select banned_until into v_usuario from auth.users where id = j[3];
+	perform set_config('role', 'authenticated', true);
+	if v_usuario.banned_until is null then
 		raise exception 'FALLO test 4: Supabase Auth no bloquea a j3';
 	end if;
 	if exists (select 1 from public.inscripciones where torneo = t_abierto and jugador = j[3]) then
@@ -122,8 +128,11 @@ begin
 	perform set_config('request.jwt.claims',
 		json_build_object('sub', id_admin, 'role', 'authenticated')::text, true);
 	perform public.cambiar_activo(j[3], true);
+	perform set_config('role', 'none', true);
+	select banned_until into v_usuario from auth.users where id = j[3];
+	perform set_config('role', 'authenticated', true);
 	if not (select activo from public.jugadores where id = j[3])
-		or (select banned_until from auth.users where id = j[3]) is not null then
+		or v_usuario.banned_until is not null then
 		raise exception 'FALLO test 7: j3 no se ha reactivado';
 	end if;
 	perform set_config('request.jwt.claims',
@@ -134,9 +143,12 @@ begin
 	perform set_config('request.jwt.claims',
 		json_build_object('sub', id_admin, 'role', 'authenticated')::text, true);
 	resultado := public.eliminar_jugador(j[5]);
+	perform set_config('role', 'none', true);
+	fallo_esperado := exists (select 1 from auth.users where id = j[5]);
+	perform set_config('role', 'authenticated', true);
 	if resultado <> 'borrado'
 		or exists (select 1 from public.jugadores where id = j[5])
-		or exists (select 1 from auth.users where id = j[5]) then
+		or fallo_esperado then
 		raise exception 'FALLO test 8: j5 no se ha borrado del todo (%)', resultado;
 	end if;
 
@@ -157,9 +169,12 @@ begin
 		or v_j.eliminado_en is null then
 		raise exception 'FALLO test 9: j2 no se ha anonimizado (%)', resultado;
 	end if;
+	perform set_config('role', 'none', true);
+	select email, raw_user_meta_data into v_usuario from auth.users where id = j[2];
+	perform set_config('role', 'authenticated', true);
 	if exists (select 1 from public.jugadores_privado where id = j[2])
-		or (select email from auth.users where id = j[2]) is not null
-		or (select raw_user_meta_data from auth.users where id = j[2]) <> '{}'::jsonb then
+		or v_usuario.email is not null
+		or v_usuario.raw_user_meta_data <> '{}'::jsonb then
 		raise exception 'FALLO test 9: quedan datos personales de j2';
 	end if;
 	if (select estado from public.partidos where id = m) <> 'confirmado'
