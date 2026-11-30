@@ -68,7 +68,7 @@ describe('contacto y fecha', () => {
 
 	it('la fecha de actualización es válida', () => {
 		expect(ULTIMA_ACTUALIZACION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-		expect(fechaLegible(ULTIMA_ACTUALIZACION)).toBe('27 novembre 2026');
+		expect(fechaLegible(ULTIMA_ACTUALIZACION)).toBe('30 novembre 2026');
 	});
 
 	it.each([
