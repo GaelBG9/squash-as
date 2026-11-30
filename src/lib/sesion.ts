@@ -40,3 +40,12 @@ export function crearObtenerUsuario(
 
 	return () => (pendiente ??= comprobar());
 }
+
+/** Aviso de vuelta del login (`/?error=...`), o `null` si no hay ninguno. */
+export function mensajeErrorLogin(error: string | null): string | null {
+	if (error === 'login') return 'La connexion avec Google n’a pas abouti. Réessaie.';
+	if (error === 'desactive') {
+		return 'Ton compte est désactivé. Pour le réactiver, adresse-toi à l’administrateur.';
+	}
+	return null;
+}

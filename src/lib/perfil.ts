@@ -8,6 +8,8 @@ export type EstadoPerfil =
 	| { estado: 'conectado'; jugador: DatosPerfil }
 	/** Conectado, pero sin fila en `jugadores` (p. ej. falta ejecutar el SQL 0003). */
 	| { estado: 'sin-perfil' }
+	/** El admin ha desactivado o eliminado la cuenta (R27, R28): hay que cerrar la sesión. */
+	| { estado: 'desactivado' }
 	| { estado: 'error'; error: string };
 
 /** Lee el perfil del jugador conectado; `idUsuario` es `null` si no hay sesión. */
@@ -20,15 +22,17 @@ export async function leerPerfil(
 	try {
 		const { data, error } = await cliente
 			.from('jugadores')
-			.select('nombre, grupo, rol, rating, rd')
+			.select('nombre, grupo, rol, rating, rd, activo')
 			.eq('id', idUsuario)
 			.maybeSingle()
-			.overrideTypes<DatosPerfil | null, { merge: false }>();
+			.overrideTypes<(DatosPerfil & { activo: boolean }) | null, { merge: false }>();
 
 		if (error)
 			return { estado: 'error', error: `Impossible de lire ton profil : ${error.message}` };
 		if (!data) return { estado: 'sin-perfil' };
-		return { estado: 'conectado', jugador: data };
+		const { activo, ...jugador } = data;
+		if (activo === false) return { estado: 'desactivado' };
+		return { estado: 'conectado', jugador };
 	} catch (e) {
 		const detalle = e instanceof Error ? e.message : String(e);
 		return { estado: 'error', error: `Impossible de contacter Supabase : ${detalle}` };

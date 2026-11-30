@@ -57,6 +57,23 @@ describe('leerPerfil', () => {
 		expect(llamadas).toEqual({ tabla: 'jugadores', columna: 'id', valor: ID_PRUEBA });
 	});
 
+	it('una cuenta desactivada no da el perfil (R27)', async () => {
+		const { cliente } = clienteFalso(() =>
+			Promise.resolve({
+				data: {
+					nombre: 'Jugadora Prueba',
+					grupo: null,
+					rol: 'jugador',
+					rating: 1500,
+					rd: 350,
+					activo: false
+				} as DatosPerfil,
+				error: null
+			})
+		);
+		expect(await leerPerfil(cliente, ID_PRUEBA)).toEqual({ estado: 'desactivado' });
+	});
+
 	it('avisa si el usuario está conectado pero no tiene perfil', async () => {
 		const { cliente } = clienteFalso(() => Promise.resolve({ data: null, error: null }));
 		expect(await leerPerfil(cliente, ID_PRUEBA)).toEqual({ estado: 'sin-perfil' });

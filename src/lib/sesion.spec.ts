@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { crearObtenerUsuario, type AuthConClaims } from './sesion.ts';
+import { crearObtenerUsuario, mensajeErrorLogin, type AuthConClaims } from './sesion.ts';
 
 const ID = '00000000-0000-4000-8000-0000000016e1';
 
@@ -57,5 +57,17 @@ describe('crearObtenerUsuario', () => {
 
 	it('sin Supabase configurado: null', async () => {
 		expect(await crearObtenerUsuario(null)()).toBeNull();
+	});
+});
+
+describe('mensajeErrorLogin', () => {
+	it('explica por qué no se ha podido entrar', () => {
+		expect(mensajeErrorLogin('login')).toBe('La connexion avec Google n’a pas abouti. Réessaie.');
+		expect(mensajeErrorLogin('desactive')).toContain('Ton compte est désactivé');
+	});
+
+	it('sin error, o con uno desconocido, no hay aviso', () => {
+		expect(mensajeErrorLogin(null)).toBeNull();
+		expect(mensajeErrorLogin('otra-cosa')).toBeNull();
 	});
 });

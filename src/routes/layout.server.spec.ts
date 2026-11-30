@@ -6,13 +6,20 @@ import { load } from './+layout.server.ts';
 const ID_PRUEBA = '00000000-0000-4000-8000-0000000000c2';
 
 /** Cliente falso que apunta las tablas consultadas; responde con un perfil de prueba. */
-function clienteFalso() {
+function clienteFalso(activo = true) {
 	const tablas: string[] = [];
+	const cerradas = { sesiones: 0 };
 	const respuesta = {
-		data: { nombre: 'Jugador Prueba', grupo: 2, rol: 'jugador', rating: 1500, rd: 350 },
+		data: { nombre: 'Jugador Prueba', grupo: 2, rol: 'jugador', rating: 1500, rd: 350, activo },
 		error: null
 	};
 	const falso = {
+		auth: {
+			signOut: () => {
+				cerradas.sesiones++;
+				return Promise.resolve({ error: null });
+			}
+		},
 		from: (tabla: string) => {
 			tablas.push(tabla);
 			return {
@@ -22,7 +29,7 @@ function clienteFalso() {
 			};
 		}
 	};
-	return { cliente: falso as unknown as ClienteSupabase, tablas };
+	return { cliente: falso as unknown as ClienteSupabase, tablas, cerradas };
 }
 
 /** Llama a `load` con los `locals` que prepararía `hooks.server.ts`. */
@@ -57,6 +64,15 @@ describe('load del layout (todas las páginas)', () => {
 			perfil: { estado: 'conectado', jugador: { nombre: 'Jugador Prueba' } }
 		});
 		expect(tablas).toEqual(['jugadores']);
+	});
+
+	it('una cuenta desactivada cierra la sesión y vuelve a Accueil con un aviso (R27)', async () => {
+		const { cliente, cerradas } = clienteFalso(false);
+		const usuario = { id: ID_PRUEBA } as User;
+		await expect(
+			cargar({ supabase: cliente, obtenerUsuario: () => Promise.resolve(usuario) })
+		).rejects.toMatchObject({ status: 303, location: '/?error=desactive' });
+		expect(cerradas.sesiones).toBe(1);
 	});
 
 	it('avisa si falta configurar Supabase', async () => {
