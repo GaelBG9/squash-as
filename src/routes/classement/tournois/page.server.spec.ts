@@ -69,6 +69,8 @@ describe('load de la clasificación de torneos', () => {
 		// Solo el cuadro principal: la consolación no da puntos (R20).
 		expect(cliente.llamadas).toContainEqual(['from', 'cuadros']);
 		expect(cliente.llamadas).toContainEqual(['eq', 'cuadro', 'principal']);
+		// Los desactivados no salen (R27).
+		expect(cliente.llamadas).toContainEqual(['eq', 'jugadores.activo', true]);
 	});
 
 	it('?saison= elige otra temporada', async () => {

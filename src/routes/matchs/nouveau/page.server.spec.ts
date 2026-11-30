@@ -10,7 +10,7 @@ const ID_RIVAL = '00000000-0000-4000-8000-0000000011d2';
 function clienteFalso(respuestaRpc: { data: unknown; error: { message: string } | null }) {
 	const llamadasRpc: unknown[][] = [];
 	const consulta: Record<string, (...argumentos: unknown[]) => unknown> = {};
-	for (const metodo of ['from', 'select', 'neq', 'order']) consulta[metodo] = () => consulta;
+	for (const metodo of ['from', 'select', 'eq', 'neq', 'order']) consulta[metodo] = () => consulta;
 	consulta.overrideTypes = () =>
 		Promise.resolve({ data: [{ id: ID_RIVAL, nombre: 'Rival Prueba' }], error: null });
 	consulta.rpc = (...argumentos) => {

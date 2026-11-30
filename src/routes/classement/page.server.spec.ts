@@ -33,7 +33,7 @@ type RespuestaConsulta = { data: unknown; error: { message: string } | null };
 function clienteFalso(respuesta: RespuestaConsulta = { data: FILAS, error: null }) {
 	const llamadas: unknown[][] = [];
 	const consulta: Record<string, (...argumentos: unknown[]) => unknown> = {};
-	for (const metodo of ['from', 'select']) {
+	for (const metodo of ['from', 'select', 'eq']) {
 		consulta[metodo] = (...argumentos) => {
 			llamadas.push([metodo, ...argumentos]);
 			return consulta;
@@ -75,6 +75,8 @@ describe('load de la clasificación', () => {
 		expect(String(cliente.llamadas.find(([m]) => m === 'select')?.[1])).toContain(
 			'historial_rating!inner(fecha)'
 		);
+		// Los desactivados no salen (R27).
+		expect(cliente.llamadas).toContainEqual(['eq', 'activo', true]);
 	});
 
 	it('?groupe=2 solo muestra el grupo 2', async () => {

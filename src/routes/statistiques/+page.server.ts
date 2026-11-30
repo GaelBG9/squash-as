@@ -48,8 +48,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 			}
 		: null;
 
+	// Los desactivados no salen en « Les autres joueurs » (R27).
+	const inactivos = new Set(nombres.datos.filter((j) => !j.activo).map((j) => j.id));
 	const otros = todos
-		.filter((j) => j.id !== usuario.id)
+		.filter((j) => j.id !== usuario.id && !inactivos.has(j.id))
 		.map((j) => ({ ...j, curva: datos ? evolucionRating(datos.historial, j.id) : [] }));
 
 	return { idUsuario: usuario.id, yo, jugadores: { ok: true as const, datos: otros } };
