@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tituloPagina } from '#lib/sitio.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { fly } from 'svelte/transition';
@@ -26,7 +27,7 @@
 </script>
 
 <svelte:head>
-	<title>Tous les matchs · Squash AS</title>
+	<title>{tituloPagina('Tous les matchs')}</title>
 </svelte:head>
 
 <section class="bloque" aria-labelledby="titulo">

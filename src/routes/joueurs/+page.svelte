@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tituloPagina } from '#lib/sitio.ts';
 	import { enhance } from '$app/forms';
 	import { fly } from 'svelte/transition';
 	import Avatar from '#lib/componentes/Avatar.svelte';
@@ -34,7 +35,7 @@
 </script>
 
 <svelte:head>
-	<title>Joueurs · Squash AS</title>
+	<title>{tituloPagina('Joueurs')}</title>
 </svelte:head>
 
 {#snippet tarjeta(c: Cuenta)}

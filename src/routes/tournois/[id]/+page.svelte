@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tituloPagina } from '#lib/sitio.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Avatar from '#lib/componentes/Avatar.svelte';
@@ -106,7 +107,7 @@
 </script>
 
 <svelte:head>
-	<title>{torneo?.nombre ?? 'Tournoi'} · Squash AS</title>
+	<title>{tituloPagina(torneo?.nombre ?? 'Tournoi')}</title>
 </svelte:head>
 
 <a class="volver" href={resolve('/tournois')}>← Tous les tournois</a>

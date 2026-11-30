@@ -151,6 +151,13 @@ textarea {
 	color: var(--color-texto-suave);
 }
 
+/* El nombre del sitio conserva sus mayúsculas exactas (AS Squash INSA Lyon). */
+.etiqueta.nombre-sitio {
+	text-transform: none;
+	letter-spacing: 0.02em;
+	font-weight: 600;
+}
+
 /* Bloque blanco que agrupa información. */
 .tarjeta {
 	background: var(--color-superficie);

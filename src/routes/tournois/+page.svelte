@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tituloPagina } from '#lib/sitio.ts';
 	import { resolve } from '$app/paths';
 	import ListaVacia from '#lib/componentes/ListaVacia.svelte';
 	import { fechaCorta } from '#lib/partidos.ts';
@@ -8,7 +9,7 @@
 </script>
 
 <svelte:head>
-	<title>Tournois · Squash AS</title>
+	<title>{tituloPagina('Tournois')}</title>
 </svelte:head>
 
 <section class="bloque" aria-labelledby="titulo">

@@ -2,6 +2,7 @@
 	import Avatar from '#lib/componentes/Avatar.svelte';
 	import EstadisticasDetalladas from '#lib/componentes/EstadisticasDetalladas.svelte';
 	import ListaVacia from '#lib/componentes/ListaVacia.svelte';
+	import { tituloPagina } from '#lib/sitio.ts';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
@@ -10,7 +11,9 @@
 
 <svelte:head>
 	<title
-		>{data.jugador.ok ? `${data.jugador.datos.nombre} · Statistiques` : 'Statistiques'} · Squash AS</title
+		>{tituloPagina(
+			data.jugador.ok ? `${data.jugador.datos.nombre} · Statistiques` : 'Statistiques'
+		)}</title
 	>
 </svelte:head>
 

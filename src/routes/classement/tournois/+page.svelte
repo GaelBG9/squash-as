@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tituloPagina } from '#lib/sitio.ts';
 	import { navigating } from '$app/state';
 	import Avatar from '#lib/componentes/Avatar.svelte';
 	import ListaVacia from '#lib/componentes/ListaVacia.svelte';
@@ -22,7 +23,7 @@
 </script>
 
 <svelte:head>
-	<title>Classement des tournois · Squash AS</title>
+	<title>{tituloPagina('Classement des tournois')}</title>
 </svelte:head>
 
 <PestanasClasificacion actual="torneos" />
