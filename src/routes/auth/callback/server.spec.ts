@@ -35,10 +35,7 @@ describe('vuelta del login con Google', () => {
 			)
 		).toBe('/?error=desactive');
 		expect(
-			await volver(
-				'http://localhost/auth/callback?code=abc',
-				clienteFalso({ code: 'user_banned' })
-			)
+			await volver('http://localhost/auth/callback?code=abc', clienteFalso({ code: 'user_banned' }))
 		).toBe('/?error=desactive');
 	});
 

@@ -69,6 +69,10 @@
 			{#if !panel.puestoTorneos.ok}
 				<p class="aviso" role="alert">{panel.puestoTorneos.error}</p>
 			{/if}
+			{#if jugador.rol === 'admin'}
+				<!-- Solo el admin: desactivar o eliminar cuentas (tarea 2.10). -->
+				<a class="enlace-admin" href={resolve('/joueurs')}>Gérer les joueurs</a>
+			{/if}
 		</section>
 
 		<section class="tarjeta confirmar" aria-labelledby="titulo-confirmar">
@@ -323,5 +327,12 @@
 
 	.enlace-torneo .nombre {
 		color: var(--color-acento);
+	}
+
+	.enlace-admin {
+		justify-self: start;
+		display: flex;
+		align-items: center;
+		min-height: var(--altura-toque);
 	}
 </style>
