@@ -62,6 +62,7 @@ Una aplicación web simple, moderna y usable desde el móvil que centralice:
 9. Como jugador, quiero arbitrar un partido punto a punto en mi móvil para que el resultado se registre solo al terminar.
 10. Como jugador eliminado en primera ronda de un torneo, quiero jugar un cuadro de consolación para jugar más partidos.
 11. Como administrador, quiero anular un partido confirmado por error para que deje de contar en las clasificaciones.
+12. Como administrador, quiero desactivar o eliminar la cuenta de un jugador para que quien deja el club no salga en las clasificaciones y para borrar sus datos cuando lo pida.
 
 ## 6. Modelo de datos
 
@@ -69,7 +70,7 @@ Una "entidad" es un tipo de objeto que se guarda en la base de datos (una tabla)
 
 | Entidad             | Campos principales                                                                                                                                                                                                                                                                  | Relaciones                          |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Jugador             | id, nombre, email Google (privado: R11), grupo (1/2), rol, rating, RD, volatilidad                                                                                                                                                                                                  | -                                   |
+| Jugador             | id, nombre, email Google (privado: R11), grupo (1/2), rol, rating, RD, volatilidad, activo, eliminado en (R27, R28)                                                                                                                                                                 | -                                   |
 | Partido             | id, fecha, tipo (torneo/entrenamiento), formato (libre/mejor de 3/mejor de 5), jugador A (quien registra, o el elegido por el árbitro), jugador B (rival), ganador (vacío si empate), estado (pendiente/confirmado/rechazado/anulado), registrado por, registrado en, respondido en | 2 jugadores; 0 o 1 torneo           |
 | Juego               | id, partido, número, puntos A, puntos B                                                                                                                                                                                                                                             | pertenece a un partido              |
 | Torneo              | id, nombre, fecha, temporada (calculada, R25)                                                                                                                                                                                                                                       | tiene inscritos, cuadros y partidos |
@@ -107,6 +108,8 @@ RD (rating deviation) = la incertidumbre de Glicko-2 sobre el nivel del jugador.
 - R24. El administrador puede anular un partido confirmado: pasa a "anulado", deja de contar en clasificaciones y estadísticas, y los ratings Glicko-2 se recalculan como si no se hubiera jugado. Un partido de torneo solo se puede anular mientras ninguno de los dos jugadores haya jugado después otro partido de ese torneo; al anularlo, el ganador sale de las rondas siguientes (y, en 1.ª ronda del principal, el perdedor sale de la consolación) y el cruce se puede volver a registrar.
 - R25. Una temporada va del 1 de septiembre al 31 de agosto, como el curso escolar. La temporada de un torneo se calcula a partir de su fecha (un torneo del 15 de marzo de 2027 es de la temporada 2026-2027); nadie la escribe a mano.
 - R26. El administrador puede borrar el cuadro de un torneo mientras no haya ningún partido de ese torneo registrado (los rechazados no cuentan); las inscripciones se reabren y el cuadro se puede volver a generar.
+- R27. El administrador puede desactivar la cuenta de un jugador y reactivarla después. Un jugador desactivado no puede conectarse, no sale en las clasificaciones ni en las listas para elegir rival, jugadores arbitrados o inscritos, y no puede jugar partidos nuevos; sus partidos pasados siguen contando con su nombre. Al desactivarlo se le desinscribe de los torneos que aún no tienen cuadro; en uno con cuadro conserva su plaza. Sus partidos pendientes siguen la regla R8. El administrador no puede desactivar su propia cuenta.
+- R28. El administrador puede eliminar la cuenta de un jugador (por ejemplo, si lo pide). Si nunca ha jugado ni tiene plaza en un cuadro, se borra todo. Si no, la cuenta se anonimiza: se borran su email y sus datos de Google, su nombre pasa a ser « Joueur supprimé » y queda desactivada para siempre; sus partidos y los ratings de los demás no cambian. Si vuelve a conectarse con Google, empieza con un perfil nuevo (R7). El administrador no puede eliminar su propia cuenta.
 
 ## 8. Criterios de aceptación
 
@@ -127,6 +130,8 @@ RD (rating deviation) = la incertidumbre de Glicko-2 sobre el nivel del jugador.
 - Historia 9: con 10-10 en un juego arbitrado, el punto siguiente no termina el juego; al terminar, el partido aparece como "pendiente" con todos sus juegos.
 - Historia 10: con 16 inscritos, los 8 perdedores de primera ronda forman el cuadro de consolación; con 12, entran 4 y los otros 4 puestos son exentos; con 9, no hay consolación.
 - Historia 11: tras anular un partido confirmado, los ratings de los dos jugadores vuelven a los que tendrían sin ese partido.
+- Historia 12: tras desactivar a un jugador, ya no puede conectarse ni sale en la clasificación ni en la lista de rivales, pero sus partidos pasados siguen en las estadísticas de sus rivales; al reactivarlo, vuelve todo.
+- Historia 12: al eliminar a un jugador con partidos, sus partidos aparecen a nombre de « Joueur supprimé », su email ya no existe y los ratings de sus rivales no cambian; al eliminar a uno sin partidos, desaparece del todo.
 
 ## 9. Restricciones técnicas
 
@@ -157,7 +162,7 @@ RD (rating deviation) = la incertidumbre de Glicko-2 sobre el nivel del jugador.
 ## 11. Etapas
 
 - **MVP**: login Google, miembros, registro y confirmación de partidos, ranking Glicko-2 (historias 1-4).
-- **V2**: torneos con cuadros de 16 y consolación, clasificación general, estadísticas, arbitraje en directo, anulación de partidos (historias 5-7 y 9-11).
+- **V2**: torneos con cuadros de 16 y consolación, clasificación general, estadísticas, arbitraje en directo, anulación de partidos, desactivar y eliminar cuentas (historias 5-7 y 9-12).
 - **Futuro**: emparejamiento de los jueves (historia 8), ver el arbitraje en vivo desde otro móvil, guía let/no let/stroke, planificador de clases.
 
 ## 12. Preguntas abiertas
