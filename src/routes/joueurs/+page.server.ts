@@ -1,12 +1,20 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { cambiarActivo, eliminarCuenta, leerCuentas, textoEliminada } from '#lib/cuentas.ts';
+import {
+	cambiarActivo,
+	cambiarGrupoYRol,
+	eliminarCuenta,
+	leerCuentas,
+	leerGrupo,
+	leerRol,
+	textoEliminada
+} from '#lib/cuentas.ts';
 import { esIdJugador } from '#lib/evolucion.ts';
 import { esAdmin } from '#lib/perfil.ts';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
-// Cuentas de los jugadores, solo para el administrador (tarea 2.10): desde aquí
-// desactiva, reactiva o elimina una cuenta (R27, R28). La base de datos vuelve a
-// comprobar que quien lo hace es el admin.
+// Cuentas de los jugadores, solo para el administrador (tareas 2.10 y 2.13): desde
+// aquí cambia el grupo y el rol (R9) y desactiva, reactiva o elimina una cuenta
+// (R27, R28). La base de datos vuelve a comprobar que quien lo hace es el admin.
 export const load: PageServerLoad = async ({ locals, parent }) => {
 	const usuario = await locals.obtenerUsuario();
 	if (!locals.supabase || !usuario) redirect(303, '/');
@@ -30,7 +38,13 @@ async function leerFormulario({ request, locals }: RequestEvent) {
 	};
 	const jugador = texto('jugador');
 	const nombre = texto('nombre');
-	return { cliente: locals.supabase, jugador: esIdJugador(jugador) ? jugador : null, nombre };
+	return {
+		cliente: locals.supabase,
+		jugador: esIdJugador(jugador) ? jugador : null,
+		nombre,
+		grupo: leerGrupo(texto('grupo')),
+		rol: leerRol(texto('rol'))
+	};
 }
 
 /** Desactivar y reactivar solo cambian el valor que se envía. */
@@ -50,6 +64,17 @@ function accionActivo(activo: boolean) {
 }
 
 export const actions = {
+	modifier: async (evento) => {
+		const { cliente, jugador, nombre, grupo, rol } = await leerFormulario(evento);
+		if (jugador === null) return fail(400, { error: 'Joueur introuvable.', jugador: null });
+		if (grupo === undefined || rol === undefined) {
+			return fail(400, { error: 'Choisis un groupe et un rôle.', jugador });
+		}
+
+		const resultado = await cambiarGrupoYRol(cliente, jugador, grupo, rol);
+		if (!resultado.ok) return fail(400, { error: resultado.error, jugador });
+		return { hecho: `Le groupe et le rôle de ${nombre} sont enregistrés.` };
+	},
 	desactiver: accionActivo(false),
 	reactiver: accionActivo(true),
 	supprimer: async (evento) => {

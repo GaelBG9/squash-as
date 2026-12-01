@@ -98,3 +98,61 @@ export function textoEliminada(nombre: string, resultado: 'borrado' | 'anonimiza
 		? `Le compte de ${nombre} a été supprimé.`
 		: `Le compte de ${nombre} a été supprimé. Ses matchs restent, au nom de « Joueur supprimé ».`;
 }
+
+/*
+ * Grupo y rol (tarea 2.13, R9): el admin los cambia desde `/joueurs` con la función
+ * `cambiar_grupo_y_rol`, que no deja a un admin quitarse su propio rol
+ * (ver supabase/sql/0017_grupo_y_rol.sql).
+ */
+
+/** Valor del formulario para « sin grupo » (una lista no puede enviar `null`). */
+export const SIN_GRUPO = 'aucun';
+
+export const OPCIONES_GRUPO = [
+	{ valor: '1', texto: 'Groupe 1' },
+	{ valor: '2', texto: 'Groupe 2' },
+	{ valor: SIN_GRUPO, texto: 'Sans groupe' }
+] as const;
+
+export const OPCIONES_ROL = [
+	{ valor: 'jugador', texto: 'Joueur' },
+	{ valor: 'admin', texto: 'Administrateur' }
+] as const;
+
+/** Valor de la lista de grupos para un jugador. */
+export function valorGrupo(grupo: Cuenta['grupo']): string {
+	return grupo === null ? SIN_GRUPO : String(grupo);
+}
+
+/** Lee el grupo enviado por el formulario; `undefined` si no es válido. */
+export function leerGrupo(texto: string): Cuenta['grupo'] | undefined {
+	if (texto === '1') return 1;
+	if (texto === '2') return 2;
+	if (texto === SIN_GRUPO) return null;
+	return undefined;
+}
+
+/** Lee el rol enviado por el formulario; `undefined` si no es válido. */
+export function leerRol(texto: string): Cuenta['rol'] | undefined {
+	return texto === 'jugador' || texto === 'admin' ? texto : undefined;
+}
+
+/** Cambia el grupo y el rol de un jugador (R9). */
+export async function cambiarGrupoYRol(
+	cliente: ClienteSupabase,
+	jugador: string,
+	grupo: Cuenta['grupo'],
+	rol: Cuenta['rol']
+): Promise<Resultado<null>> {
+	try {
+		const { error } = (await cliente.rpc('cambiar_grupo_y_rol', {
+			p_jugador: jugador,
+			p_grupo: grupo,
+			p_rol: rol
+		})) as RespuestaRpc<null>;
+		if (error) return { ok: false, error: `Impossible de modifier le joueur : ${error.message}` };
+		return { ok: true, datos: null };
+	} catch (e) {
+		return { ok: false, error: errorDeRed(e) };
+	}
+}

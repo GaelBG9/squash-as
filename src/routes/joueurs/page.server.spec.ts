@@ -57,10 +57,16 @@ function cargar(rol: 'jugador' | 'admin', l: App.Locals) {
 
 type Accion = keyof typeof actions;
 
-async function enviar(accion: Accion, jugador: string, l: App.Locals) {
+async function enviar(
+	accion: Accion,
+	jugador: string,
+	l: App.Locals,
+	extra: Record<string, string> = {}
+) {
 	const formulario = new FormData();
 	formulario.set('jugador', jugador);
 	formulario.set('nombre', 'Jugador Prueba');
+	for (const [campo, valor] of Object.entries(extra)) formulario.set(campo, valor);
 	const evento = {
 		request: new Request(`http://localhost/joueurs?/${accion}`, {
 			method: 'POST',
@@ -154,5 +160,52 @@ describe('/joueurs: acciones', () => {
 			location: '/'
 		});
 		expect(llamadasRpc).toEqual([]);
+	});
+
+	it('criterio de la 2.13: cambia el grupo y el rol con cambiar_grupo_y_rol', async () => {
+		const { cliente, llamadasRpc } = clienteFalso();
+		expect(
+			await enviar('modifier', ID_JUGADOR, locals(cliente), { grupo: '1', rol: 'admin' })
+		).toEqual({ hecho: 'Le groupe et le rôle de Jugador Prueba sont enregistrés.' });
+		expect(
+			await enviar('modifier', ID_JUGADOR, locals(cliente), { grupo: 'aucun', rol: 'jugador' })
+		).toEqual({ hecho: 'Le groupe et le rôle de Jugador Prueba sont enregistrés.' });
+		expect(llamadasRpc).toEqual([
+			['cambiar_grupo_y_rol', { p_jugador: ID_JUGADOR, p_grupo: 1, p_rol: 'admin' }],
+			['cambiar_grupo_y_rol', { p_jugador: ID_JUGADOR, p_grupo: null, p_rol: 'jugador' }]
+		]);
+	});
+
+	it('un grupo o un rol que no existen no llaman a la base de datos', async () => {
+		const { cliente, llamadasRpc } = clienteFalso();
+		const envios: Record<string, string>[] = [
+			{ grupo: '3', rol: 'jugador' },
+			{ grupo: '1', rol: 'entrenador' },
+			{}
+		];
+		for (const extra of envios) {
+			expect(await enviar('modifier', ID_JUGADOR, locals(cliente), extra)).toMatchObject({
+				status: 400,
+				data: { jugador: ID_JUGADOR, error: 'Choisis un groupe et un rôle.' }
+			});
+		}
+		expect(llamadasRpc).toEqual([]);
+	});
+
+	it('si el admin intenta quitarse su rol, enseña el error de la base de datos', async () => {
+		const { cliente } = clienteFalso({
+			data: null,
+			error: { message: 'Tu ne peux pas retirer ton propre rôle d’administrateur.' }
+		});
+		expect(
+			await enviar('modifier', ID_ADMIN, locals(cliente), { grupo: '1', rol: 'jugador' })
+		).toMatchObject({
+			status: 400,
+			data: {
+				jugador: ID_ADMIN,
+				error:
+					'Impossible de modifier le joueur : Tu ne peux pas retirer ton propre rôle d’administrateur.'
+			}
+		});
 	});
 });

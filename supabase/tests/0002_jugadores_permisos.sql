@@ -1,6 +1,7 @@
 -- Tests de permisos de la tabla `jugadores` (tarea 0.2).
 -- Ejecutar en el SQL Editor DESPUÉS de supabase/sql/0002_jugadores.sql.
 -- Desde la 0.8 el email está en `jugadores_privado` (0005): estos tests usan ese esquema.
+-- Desde la 2.13 el admin cambia grupo y rol con `cambiar_grupo_y_rol` (0017).
 --
 -- Cómo funciona: un único bloque `do` crea 3 cuentas DE PRUEBA, simula que cada
 -- una está conectada y comprueba qué puede hacer. Al final borra sus datos.
@@ -102,17 +103,19 @@ begin
 		json_build_object('sub', id_admin, 'role', 'authenticated')::text, true);
 
 	-- Test 8: el admin cambia nombre, grupo y rol de B
-	update public.jugadores set nombre = 'B por admin', grupo = 1, rol = 'admin' where id = id_b;
-	get diagnostics filas = row_count;
+	update public.jugadores set nombre = 'B por admin' where id = id_b;
+	perform public.cambiar_grupo_y_rol(id_b, 1::smallint, 'admin');
+	select count(*) into filas from public.jugadores
+	where id = id_b and nombre = 'B por admin' and grupo = 1 and rol = 'admin';
 	if filas <> 1 then
 		raise exception 'FALLO test 8: el admin no ha podido modificar a B';
 	end if;
 
 	-- Test 9: grupo 3 no existe -> error
 	begin
-		update public.jugadores set grupo = 3 where id = id_a;
+		perform public.cambiar_grupo_y_rol(id_a, 3::smallint, 'jugador');
 		fallo_esperado := false;
-	exception when check_violation then
+	exception when invalid_parameter_value then
 		fallo_esperado := true;
 	end;
 	if not fallo_esperado then
