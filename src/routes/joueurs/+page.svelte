@@ -4,7 +4,14 @@
 	import { fly } from 'svelte/transition';
 	import Avatar from '#lib/componentes/Avatar.svelte';
 	import Boton from '#lib/componentes/Boton.svelte';
-	import { separarCuentas, type Cuenta } from '#lib/cuentas.ts';
+	import Seleccion from '#lib/componentes/Seleccion.svelte';
+	import {
+		OPCIONES_GRUPO,
+		OPCIONES_ROL,
+		separarCuentas,
+		valorGrupo,
+		type Cuenta
+	} from '#lib/cuentas.ts';
 	import { duracion } from '#lib/movimiento.ts';
 	import { textoGrupo } from '#lib/perfil.ts';
 	import type { PageProps } from './$types';
@@ -32,6 +39,28 @@
 		}
 		if (aviso !== null && !confirm(aviso)) evento.preventDefault();
 	}
+
+	function confirmarRol(evento: SubmitEvent, c: Cuenta) {
+		const formulario = evento.currentTarget as HTMLFormElement;
+		const rol = new FormData(formulario).get('rol');
+		if (rol === 'admin' && c.rol !== 'admin') {
+			const aviso =
+				`Faire de ${c.nombre} un administrateur ? Ce compte pourra gérer les joueurs, ` +
+				'les tournois et annuler des matchs, comme toi.';
+			if (!confirm(aviso)) evento.preventDefault();
+		}
+	}
+
+	/** Mientras se envía un formulario de una cuenta, los demás esperan. */
+	function enviando(id: string) {
+		return () => {
+			enCurso = id;
+			return async ({ update }: { update: () => Promise<void> }) => {
+				await update();
+				enCurso = null;
+			};
+		};
+	}
 </script>
 
 <svelte:head>
@@ -54,20 +83,64 @@
 		{#if form && 'error' in form && form.jugador === c.id}
 			<p class="aviso" role="alert">{form.error}</p>
 		{/if}
+		<form
+			method="POST"
+			action="?/modifier"
+			class="grupo-rol"
+			onsubmit={(evento) => confirmarRol(evento, c)}
+			use:enhance={enviando(c.id)}
+		>
+			<input type="hidden" name="jugador" value={c.id} />
+			<input type="hidden" name="nombre" value={c.nombre} />
+			<Seleccion
+				etiqueta="Groupe"
+				id={`grupo-${c.id}`}
+				name="grupo"
+				opciones={OPCIONES_GRUPO}
+				value={valorGrupo(c.grupo)}
+				disabled={enCurso !== null}
+			/>
+			{#if c.id === data.idUsuario}
+				<!-- Una lista desactivada no se envía: el rol va aparte, y no cambia. -->
+				<input type="hidden" name="rol" value={c.rol} />
+				<Seleccion
+					etiqueta="Rôle"
+					id={`rol-${c.id}`}
+					opciones={OPCIONES_ROL}
+					value={c.rol}
+					disabled
+				/>
+			{:else}
+				<Seleccion
+					etiqueta="Rôle"
+					id={`rol-${c.id}`}
+					name="rol"
+					opciones={OPCIONES_ROL}
+					value={c.rol}
+					disabled={enCurso !== null}
+				/>
+			{/if}
+			<div class="guardar">
+				<Boton
+					type="submit"
+					variante="secundario"
+					cargando={enCurso === c.id}
+					disabled={enCurso !== null}
+				>
+					Enregistrer
+				</Boton>
+			</div>
+		</form>
 		{#if c.id === data.idUsuario}
-			<p class="detalle">C’est ton compte : tu ne peux pas le désactiver.</p>
+			<p class="detalle">
+				C’est ton compte : tu ne peux ni le désactiver ni retirer ton rôle d’administrateur.
+			</p>
 		{:else}
 			<form
 				method="POST"
 				class="acciones"
 				onsubmit={(evento) => confirmar(evento, c)}
-				use:enhance={() => {
-					enCurso = c.id;
-					return async ({ update }) => {
-						await update();
-						enCurso = null;
-					};
-				}}
+				use:enhance={enviando(c.id)}
 			>
 				<input type="hidden" name="jugador" value={c.id} />
 				<input type="hidden" name="nombre" value={c.nombre} />
@@ -109,9 +182,9 @@
 	<p class="etiqueta">Administration</p>
 	<h1 id="titulo">Joueurs</h1>
 	<p class="texto-suave">
-		Un compte désactivé ne peut plus se connecter et n’apparaît plus dans les classements ni dans
-		les listes ; ses matchs passés continuent de compter. Supprimer un compte efface son e-mail pour
-		toujours.
+		Seul un administrateur attribue le groupe et le rôle. Un compte désactivé ne peut plus se
+		connecter et n’apparaît plus dans les classements ni dans les listes ; ses matchs passés
+		continuent de compter. Supprimer un compte efface son e-mail pour toujours.
 	</p>
 </section>
 
@@ -206,6 +279,16 @@
 
 	.email {
 		overflow-wrap: anywhere;
+	}
+
+	.grupo-rol {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--espacio-2) var(--espacio-3);
+	}
+
+	.guardar {
+		grid-column: 1 / -1;
 	}
 
 	.acciones {

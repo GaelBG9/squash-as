@@ -99,7 +99,7 @@ export const DATOS_GUARDADOS: readonly DatoGuardado[] = [
 	},
 	{
 		dato: 'Groupe (1 ou 2) et rôle (joueur ou administrateur)',
-		para: 'Organiser les cours et décider qui peut gérer les membres et les tournois. Seul l’administrateur peut les modifier.',
+		para: 'Organiser les cours et décider qui peut gérer les membres et les tournois. Seul un administrateur peut les modifier.',
 		columnas: ['jugadores.grupo', 'jugadores.rol']
 	},
 	{

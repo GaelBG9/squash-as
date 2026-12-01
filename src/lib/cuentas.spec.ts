@@ -1,10 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import {
 	cambiarActivo,
+	cambiarGrupoYRol,
 	eliminarCuenta,
 	leerCuentas,
+	leerGrupo,
+	leerRol,
+	OPCIONES_GRUPO,
 	separarCuentas,
 	textoEliminada,
+	valorGrupo,
 	type Cuenta
 } from './cuentas.ts';
 import type { ClienteSupabase } from './supabase.ts';
@@ -151,5 +156,41 @@ describe('textoEliminada', () => {
 	it('explica si los partidos se quedan', () => {
 		expect(textoEliminada('Ana', 'borrado')).toBe('Le compte de Ana a été supprimé.');
 		expect(textoEliminada('Ana', 'anonimizado')).toContain('« Joueur supprimé »');
+	});
+});
+
+describe('grupo y rol del formulario', () => {
+	it('cada grupo va y vuelve por la lista sin cambiar', () => {
+		for (const grupo of [1, 2, null] as const) expect(leerGrupo(valorGrupo(grupo))).toBe(grupo);
+		for (const opcion of OPCIONES_GRUPO) expect(leerGrupo(opcion.valor)).not.toBeUndefined();
+	});
+
+	it('rechaza grupos y roles que no existen', () => {
+		for (const texto of ['', '0', '3', 'null', ' 1']) expect(leerGrupo(texto)).toBeUndefined();
+		expect(leerRol('admin')).toBe('admin');
+		expect(leerRol('jugador')).toBe('jugador');
+		for (const texto of ['', 'Admin', 'entrenador']) expect(leerRol(texto)).toBeUndefined();
+	});
+});
+
+describe('cambiarGrupoYRol', () => {
+	it('llama a cambiar_grupo_y_rol, también sin grupo', async () => {
+		const { cliente, llamadas } = clienteFalso(datos(null));
+		expect(await cambiarGrupoYRol(cliente, ID_A, null, 'admin')).toEqual({ ok: true, datos: null });
+		expect(llamadas).toEqual([
+			['rpc', 'cambiar_grupo_y_rol', { p_jugador: ID_A, p_grupo: null, p_rol: 'admin' }]
+		]);
+	});
+
+	it('errores de Supabase y de red', async () => {
+		expect(await cambiarGrupoYRol(clienteFalso(errorSupabase).cliente, ID_A, 1, 'jugador')).toEqual(
+			{
+				ok: false,
+				error: 'Impossible de modifier le joueur : permission denied'
+			}
+		);
+		expect((await cambiarGrupoYRol(clienteFalso(redCaida).cliente, ID_A, 1, 'jugador')).ok).toBe(
+			false
+		);
 	});
 });

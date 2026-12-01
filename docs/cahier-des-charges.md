@@ -42,7 +42,7 @@ Una aplicación web simple, moderna y usable desde el móvil que centralice:
 ## 4. Usuarios y roles
 
 - **Jugador**: cualquier persona con cuenta Google puede conectarse y obtiene este rol automáticamente.
-- **Administrador**: Gaël (responsable del proyecto). Gestiona miembros y torneos y puede anular partidos.
+- **Administrador**: Gaël (responsable del proyecto). Gestiona miembros y torneos y puede anular partidos. Puede haber varios administradores: cualquiera de ellos nombra a otros (R9).
 
 ## 5. Funcionalidades (historias de usuario)
 
@@ -90,7 +90,7 @@ RD (rating deviation) = la incertidumbre de Glicko-2 sobre el nivel del jugador.
 - R6. El marcador se guarda juego a juego (por ejemplo 11-7, 9-11, 11-5).
 - R7. Cualquier persona con cuenta Google puede registrarse; no hay validación previa por un administrador.
 - R8. Si el rival no confirma ni rechaza un partido en 15 días desde su registro, el partido pasa automáticamente a "confirmado", sin avisar a nadie.
-- R9. Solo el administrador asigna o cambia el grupo y el rol de un jugador; el jugador solo puede cambiar su nombre.
+- R9. Solo un administrador asigna o cambia el grupo (1, 2 o ninguno) y el rol de un jugador; el jugador solo puede cambiar su nombre. Puede haber varios administradores: un administrador puede nombrar a otro o quitarle el rol, pero no quitarse el suyo, para que el club nunca se quede sin administrador. Una cuenta desactivada no se puede nombrar administradora.
 - R10. La lista de jugadores solo es visible para usuarios conectados.
 - R11. El email de un jugador solo lo ven él mismo y el administrador; los demás jugadores ven su nombre, grupo, rol y nivel.
 - R12. Un partido tiene uno de tres formatos: libre (1 o 2 juegos sueltos, para los entrenamientos; un 1-1 es empate), al mejor de 3 (termina al ganar 2 juegos) o al mejor de 5 (termina al ganar 3). No se controla el tanteo de cada juego (no siempre se juega a 11), pero cada juego tiene un ganador. En las estadísticas, un empate cuenta como partido jugado: el porcentaje de victorias es victorias / partidos.
@@ -167,7 +167,7 @@ RD (rating deviation) = la incertidumbre de Glicko-2 sobre el nivel del jugador.
 
 ## 12. Preguntas abiertas
 
-1. ¿Puede haber más de un administrador en el futuro?
+1. ~~¿Puede haber más de un administrador en el futuro?~~ Respondida: sí, ver R9.
 2. ~~¿Cuántos puntos da cada ronda en la clasificación general de torneos?~~ Respondida: ver R21.
 3. ~~¿Los partidos se juegan al mejor de 3 o de 5 juegos? ¿Depende del contexto?~~ Respondida: se elige al registrar (libre, mejor de 3 o mejor de 5; ver R12).
 4. ~~¿Por qué canal llega el mensaje al admin?~~ Respondida: no hay mensaje, la validación automática es silenciosa (ver R8). ~~Sigue abierto: ¿puede el admin anular un partido validado automáticamente?~~ Respondida: sí, cualquier partido confirmado (ver R24).
