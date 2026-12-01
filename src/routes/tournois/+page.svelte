@@ -17,6 +17,10 @@
 	<h1 id="titulo">Tournois</h1>
 </section>
 
+{#if data.recienBorrado}
+	<p class="confirmacion" role="status">Tournoi supprimé.</p>
+{/if}
+
 {#if data.esAdmin}
 	<a class="boton-enlace" href={resolve('/tournois/nouveau')}>Créer un tournoi</a>
 {/if}
@@ -47,6 +51,13 @@
 {/if}
 
 <style>
+	.confirmacion {
+		padding: var(--espacio-3) var(--espacio-4);
+		border-radius: var(--radio-campo);
+		border-left: 4px solid var(--color-acento);
+		background: var(--color-superficie);
+	}
+
 	.bloque {
 		display: grid;
 		gap: var(--espacio-2);

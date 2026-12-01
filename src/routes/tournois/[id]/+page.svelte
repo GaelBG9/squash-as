@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import Avatar from '#lib/componentes/Avatar.svelte';
 	import Boton from '#lib/componentes/Boton.svelte';
+	import Campo from '#lib/componentes/Campo.svelte';
 	import Seleccion from '#lib/componentes/Seleccion.svelte';
 	import {
 		MIN_INSCRITOS,
@@ -18,7 +19,14 @@
 	} from '#lib/cuadro.ts';
 	import { duracion } from '#lib/movimiento.ts';
 	import { fechaCorta, textoMarcador } from '#lib/partidos.ts';
-	import { MAX_INSCRITOS } from '#lib/torneos.ts';
+	import { esFechaValida } from '#lib/marcador.ts';
+	import {
+		LARGO_MAXIMO_NOMBRE,
+		MAX_INSCRITOS,
+		balanceBorrado,
+		nombreConfirmado,
+		temporadaDe
+	} from '#lib/torneos.ts';
 	import { fly } from 'svelte/transition';
 	import type { SubmitFunction } from './$types';
 	import type { PageProps } from './$types';
@@ -99,6 +107,43 @@
 		};
 	}
 
+	// Editar el torneo (R29) -----------------------------------------------------------
+	const formEditar = $derived(form?.accion === 'editar' && 'valores' in form ? form : null);
+	const erroresEditar = $derived(formEditar?.errores ?? {});
+	// Abierto si se pulsa « Modifier » o si el servidor devolvió un error.
+	// svelte-ignore state_referenced_locally
+	let editando = $state(formEditar !== null);
+	// svelte-ignore state_referenced_locally
+	let fechaNueva = $state(formEditar?.valores?.fecha ?? '');
+	function abrirEdicion() {
+		fechaNueva = torneo?.fecha ?? '';
+		editando = true;
+	}
+	const temporadaNueva = $derived(esFechaValida(fechaNueva) ? temporadaDe(fechaNueva) : null);
+	// Cambiar de temporada mueve los puntos del torneo en la clasificación (R21, R25).
+	const cambiaTemporada = $derived(
+		torneo !== null && temporadaNueva !== null && temporadaNueva !== torneo.temporada
+	);
+
+	// Borrar el torneo (R30): tres barreras antes del botón final, y un último confirm().
+	// svelte-ignore state_referenced_locally
+	let borrando = $state(form?.accion === 'borrar_torneo');
+	let entiendo = $state(false);
+	let nombreEscrito = $state('');
+	const balance = $derived(balanceBorrado(torneo?.inscritos.length ?? 0, partidos));
+	const puedeBorrar = $derived(
+		torneo !== null && entiendo && nombreConfirmado(nombreEscrito, torneo.nombre)
+	);
+	function cerrarBorrado() {
+		borrando = false;
+		entiendo = false;
+		nombreEscrito = '';
+	}
+
+	function plural(n: number, palabra: string): string {
+		return `${n} ${palabra}${n > 1 ? 's' : ''}`;
+	}
+
 	function textoLado(lado: Lado): string {
 		if (lado.tipo === 'exento') return 'Exempt';
 		if (lado.tipo === 'por_decidir') return 'À déterminer';
@@ -139,8 +184,12 @@
 		</p>
 	{/if}
 
-	{#if form && 'error' in form}
+	{#if form && 'error' in form && form.accion !== 'borrar_torneo'}
 		<p class="aviso" role="alert">{form.error}</p>
+	{:else if form?.accion === 'editar' && 'hecho' in form}
+		<p class="confirmacion" role="status" in:fly={{ y: -8, duration: duracion(200) }}>
+			Tournoi modifié.
+		</p>
 	{:else if form?.accion === 'generar'}
 		<p class="confirmacion" role="status" in:fly={{ y: -8, duration: duracion(200) }}>
 			Tableau généré. Les inscriptions sont fermées.
@@ -282,7 +331,133 @@
 			{@render cuadroDe(rondasConsolacion, torneo.id)}
 		</section>
 	{/if}
+
+	{#if data.esAdmin}
+		{@render gestion(torneo.nombre, torneo.temporada)}
+	{/if}
 {/if}
+
+<!-- Editar y borrar el torneo (solo el admin, tarea 2.11). -->
+{#snippet gestion(nombre: string, temporada: string)}
+	<section class="bloque" aria-labelledby="titulo-gestion">
+		<h2 id="titulo-gestion">Gérer le tournoi</h2>
+
+		{#if !editando}
+			<Boton variante="secundario" onclick={abrirEdicion} disabled={enviando !== null}>
+				Modifier le nom ou la date
+			</Boton>
+		{:else}
+			<form
+				method="POST"
+				action="?/modifier"
+				class="tarjeta formulario"
+				use:enhance={() => {
+					enviando = 'editar';
+					return async ({ result, update }) => {
+						await update({ reset: false });
+						enviando = null;
+						if (result.type === 'success') editando = false;
+					};
+				}}
+			>
+				{#if erroresEditar.general}
+					<p class="aviso" role="alert">{erroresEditar.general}</p>
+				{/if}
+				<Campo
+					id="nombre-torneo"
+					name="nombre"
+					etiqueta="Nom du tournoi"
+					required
+					maxlength={LARGO_MAXIMO_NOMBRE}
+					value={formEditar?.valores?.nombre ?? nombre}
+					error={erroresEditar.nombre}
+				/>
+				<Campo
+					id="fecha-torneo"
+					name="fecha"
+					type="date"
+					etiqueta="Date du tournoi"
+					required
+					bind:value={fechaNueva}
+					error={erroresEditar.fecha}
+					ayuda={temporadaNueva ? `Saison ${temporadaNueva}` : null}
+				/>
+				{#if cambiaTemporada}
+					<p class="aviso" role="status">
+						Attention : le tournoi passe de la saison {temporada} à la saison {temporadaNueva}. Ses
+						points au classement des tournois changent de saison aussi.
+					</p>
+				{/if}
+				<Boton type="submit" cargando={enviando === 'editar'} disabled={enviando !== null}>
+					Enregistrer
+				</Boton>
+				<Boton variante="secundario" onclick={() => (editando = false)}>Annuler</Boton>
+			</form>
+		{/if}
+
+		{#if !borrando}
+			<Boton variante="secundario" onclick={() => (borrando = true)} disabled={enviando !== null}>
+				Supprimer le tournoi…
+			</Boton>
+		{:else}
+			<form
+				method="POST"
+				action="?/supprimerTournoi"
+				class="tarjeta formulario zona-peligro"
+				use:enhance={conConfirmacion(
+					'borrar_torneo',
+					`Dernière confirmation : supprimer définitivement « ${nombre} » ?`
+				)}
+			>
+				<h3>Supprimer « {nombre} »</h3>
+				<p>Cette action est définitive. Seront supprimés :</p>
+				<ul>
+					<li>{plural(balance.inscritos, 'inscription')} et les tableaux ;</li>
+					<li>
+						{plural(balance.partidos, 'match')} du tournoi, dont {plural(
+							balance.confirmados,
+							'confirmé'
+						)}.
+					</li>
+				</ul>
+				{#if balance.confirmados > 0}
+					<p>
+						<strong>Les ratings Glicko-2 de tout le club seront recalculés</strong> comme si ces matchs
+						n’avaient jamais été joués : des joueurs peuvent gagner ou perdre des places.
+					</p>
+				{:else}
+					<p>Aucun match confirmé : aucun rating ne change.</p>
+				{/if}
+
+				{#if form?.accion === 'borrar_torneo' && 'error' in form}
+					<p class="aviso" role="alert">{form.error}</p>
+				{/if}
+
+				<label class="casilla">
+					<input type="checkbox" name="entiendo" value="si" bind:checked={entiendo} />
+					Je comprends que c’est définitif.
+				</label>
+				<Campo
+					id="confirmacion"
+					name="confirmacion"
+					etiqueta="Recopie le nom du tournoi pour confirmer"
+					placeholder={nombre}
+					autocomplete="off"
+					bind:value={nombreEscrito}
+				/>
+				<Boton
+					type="submit"
+					class="boton principal peligro"
+					cargando={enviando === 'borrar_torneo'}
+					disabled={!puedeBorrar || enviando !== null}
+				>
+					Supprimer définitivement
+				</Boton>
+				<Boton variante="secundario" onclick={cerrarBorrado}>Annuler</Boton>
+			</form>
+		{/if}
+	</section>
+{/snippet}
 
 <!-- Las rondas de un cuadro (principal o consolación), cruce a cruce. -->
 {#snippet cuadroDe(lista: Ronda[], idTorneo: number)}
@@ -466,6 +641,38 @@
 		font-size: 0.85rem;
 		color: var(--color-texto-suave);
 	}
+	.formulario {
+		display: grid;
+		gap: var(--espacio-3);
+	}
+
+	.zona-peligro {
+		border-left: 4px solid var(--color-error);
+	}
+
+	.zona-peligro h3,
+	.zona-peligro p,
+	.zona-peligro ul {
+		margin: 0;
+	}
+
+	.zona-peligro :global(.peligro:not(:disabled)) {
+		background: var(--color-error);
+		color: var(--color-superficie);
+	}
+
+	.casilla {
+		display: flex;
+		align-items: center;
+		gap: var(--espacio-2);
+		min-height: var(--altura-toque);
+	}
+
+	.casilla input {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+
 	.con-avatar {
 		display: flex;
 		align-items: center;

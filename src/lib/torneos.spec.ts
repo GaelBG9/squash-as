@@ -2,11 +2,15 @@ import { describe, it, expect } from 'vitest';
 import type { ClienteSupabase } from './supabase.ts';
 import {
 	LARGO_MAXIMO_NOMBRE,
+	balanceBorrado,
+	borrarTorneo,
 	cambiarInscripcion,
 	crearTorneo,
+	editarTorneo,
 	leerId,
 	leerTorneo,
 	noInscritos,
+	nombreConfirmado,
 	temporadaDe,
 	validarTorneo
 } from './torneos.ts';
@@ -177,5 +181,89 @@ describe('cambiarInscripcion', () => {
 			ok: false,
 			error: 'Impossible de contacter Supabase : fetch failed'
 		});
+	});
+});
+
+describe('editarTorneo (R29)', () => {
+	it('llama a editar_torneo con el nombre sin espacios', async () => {
+		const { cliente, llamadas } = clienteRpc({ data: null, error: null });
+		expect(await editarTorneo(cliente, 3, '  Open bis ', '2027-09-15')).toEqual({
+			ok: true,
+			datos: null
+		});
+		expect(llamadas).toEqual([
+			['editar_torneo', { p_torneo: 3, p_nombre: 'Open bis', p_fecha: '2027-09-15' }]
+		]);
+	});
+
+	it('pasa el mensaje de la base de datos', async () => {
+		const { cliente } = clienteRpc({
+			data: null,
+			error: { message: 'Seul l’administrateur peut modifier un tournoi.' }
+		});
+		expect(await editarTorneo(cliente, 3, 'Open', '2027-03-15')).toEqual({
+			ok: false,
+			error: 'Impossible de modifier le tournoi : Seul l’administrateur peut modifier un tournoi.'
+		});
+	});
+
+	it('sin red: mensaje claro', async () => {
+		const cliente = {
+			rpc: () => Promise.reject(new Error('fetch failed'))
+		} as unknown as ClienteSupabase;
+		expect(await editarTorneo(cliente, 3, 'Open', '2027-03-15')).toEqual({
+			ok: false,
+			error: 'Impossible de contacter Supabase : fetch failed'
+		});
+	});
+});
+
+describe('nombreConfirmado (R30)', () => {
+	it('el nombre exacto, con o sin espacios alrededor', () => {
+		expect(nombreConfirmado('Open de printemps', 'Open de printemps')).toBe(true);
+		expect(nombreConfirmado('  Open de printemps ', 'Open de printemps')).toBe(true);
+	});
+
+	it.each(['', 'open de printemps', 'Open de printemp', 'Open  de printemps'])(
+		'"%s" no vale',
+		(escrito) => {
+			expect(nombreConfirmado(escrito, 'Open de printemps')).toBe(false);
+		}
+	);
+});
+
+describe('balanceBorrado', () => {
+	it('cuenta los partidos y, aparte, los confirmados', () => {
+		const partidos = [
+			{ estado: 'confirmado' },
+			{ estado: 'pendiente' },
+			{ estado: 'rechazado' },
+			{ estado: 'anulado' },
+			{ estado: 'confirmado' }
+		];
+		expect(balanceBorrado(8, partidos)).toEqual({ inscritos: 8, partidos: 5, confirmados: 2 });
+	});
+
+	it('torneo vacío', () => {
+		expect(balanceBorrado(0, [])).toEqual({ inscritos: 0, partidos: 0, confirmados: 0 });
+	});
+});
+
+describe('borrarTorneo (R30)', () => {
+	it('llama a borrar_torneo con el nombre escrito tal cual', async () => {
+		const { cliente, llamadas } = clienteRpc({ data: null, error: null });
+		expect(await borrarTorneo(cliente, 3, ' Open ')).toEqual({ ok: true, datos: null });
+		expect(llamadas).toEqual([['borrar_torneo', { p_torneo: 3, p_nombre_confirmacion: ' Open ' }]]);
+	});
+
+	it('nombre que no coincide: pasa el mensaje de la base de datos', async () => {
+		const { cliente } = clienteRpc({
+			data: null,
+			error: { message: 'Le nom saisi ne correspond pas au nom du tournoi.' }
+		});
+		const resultado = await borrarTorneo(cliente, 3, 'open');
+		expect(resultado.ok === false && resultado.error).toBe(
+			'Impossible de supprimer le tournoi : Le nom saisi ne correspond pas au nom du tournoi.'
+		);
 	});
 });
