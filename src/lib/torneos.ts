@@ -166,3 +166,73 @@ export async function cambiarInscripcion(
 		return { ok: false, error: errorDeRed(e) };
 	}
 }
+
+/**
+ * Cambia el nombre y la fecha de un torneo con la función `editar_torneo` (solo el
+ * admin, R29). La base de datos recalcula la temporada (R25).
+ */
+export async function editarTorneo(
+	cliente: ClienteSupabase,
+	torneo: number,
+	nombre: string,
+	fecha: string
+): Promise<Resultado<null>> {
+	try {
+		const { error } = (await cliente.rpc('editar_torneo', {
+			p_torneo: torneo,
+			p_nombre: nombre.trim(),
+			p_fecha: fecha
+		})) as RespuestaRpc<null>;
+		if (error) return { ok: false, error: `Impossible de modifier le tournoi : ${error.message}` };
+		return { ok: true, datos: null };
+	} catch (e) {
+		return { ok: false, error: errorDeRed(e) };
+	}
+}
+
+/**
+ * ¿El texto escrito coincide con el nombre del torneo? Igual que en `borrar_torneo`:
+ * mayúsculas incluidas, sin contar los espacios de alrededor.
+ */
+export function nombreConfirmado(escrito: string, nombre: string): boolean {
+	return escrito.trim() === nombre;
+}
+
+/** Lo que se pierde al borrar un torneo: se enseña antes de confirmar (R30). */
+export type BalanceBorrado = {
+	inscritos: number;
+	partidos: number;
+	confirmados: number;
+};
+
+export function balanceBorrado(
+	inscritos: number,
+	partidos: readonly { estado: string }[]
+): BalanceBorrado {
+	return {
+		inscritos,
+		partidos: partidos.length,
+		confirmados: partidos.filter((p) => p.estado === 'confirmado').length
+	};
+}
+
+/**
+ * Borra un torneo con todo lo suyo con la función `borrar_torneo` (solo el admin,
+ * R30). La base de datos vuelve a comprobar el nombre escrito.
+ */
+export async function borrarTorneo(
+	cliente: ClienteSupabase,
+	torneo: number,
+	nombreEscrito: string
+): Promise<Resultado<null>> {
+	try {
+		const { error } = (await cliente.rpc('borrar_torneo', {
+			p_torneo: torneo,
+			p_nombre_confirmacion: nombreEscrito
+		})) as RespuestaRpc<null>;
+		if (error) return { ok: false, error: `Impossible de supprimer le tournoi : ${error.message}` };
+		return { ok: true, datos: null };
+	} catch (e) {
+		return { ok: false, error: errorDeRed(e) };
+	}
+}

@@ -1,18 +1,23 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { cambiarCuadro, leerCuadro, leerPartidosDeTorneo } from '#lib/cuadro.ts';
+import { textoDelFormulario } from '#lib/marcador.ts';
 import { esAdmin } from '#lib/perfil.ts';
 import {
+	borrarTorneo,
 	cambiarInscripcion,
+	editarTorneo,
 	leerId,
 	leerJugadores,
 	leerTorneo,
-	noInscritos
+	noInscritos,
+	validarTorneo,
+	type ErroresTorneo
 } from '#lib/torneos.ts';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
 // Un torneo, sus inscritos (tarea 2.1), su cuadro (tarea 2.2) y sus partidos (tarea
 // 2.3). Todos los conectados lo ven; solo el administrador ve los controles para inscribir, desinscribir,
-// generar y borrar el cuadro.
+// generar y borrar el cuadro, y para editar y borrar el torneo (tarea 2.11).
 export const load: PageServerLoad = async ({ locals, params, parent, url }) => {
 	const usuario = await locals.obtenerUsuario();
 	if (!locals.supabase || !usuario) redirect(303, '/');
@@ -92,9 +97,62 @@ async function cambiarElCuadro(accion: 'generar' | 'borrar', { locals, params }:
 	return { accion, hecho: true as const };
 }
 
+/** Editar el nombre y la fecha (R29): se comprueba aquí y otra vez en la base de datos. */
+async function editar({ request, locals, params }: RequestEvent) {
+	const usuario = await locals.obtenerUsuario();
+	if (!locals.supabase || !usuario) redirect(303, '/');
+
+	const torneo = leerId(params.id);
+	if (torneo === null) error(404, 'Tournoi introuvable');
+
+	const datos = await request.formData();
+	const nombre = textoDelFormulario(datos, 'nombre');
+	const fecha = textoDelFormulario(datos, 'fecha');
+	const valores = { nombre, fecha };
+
+	const errores: ErroresTorneo = validarTorneo(nombre, fecha);
+	if (Object.keys(errores).length > 0) {
+		return fail(400, { accion: 'editar' as const, errores, valores });
+	}
+
+	const resultado = await editarTorneo(locals.supabase, torneo, nombre, fecha);
+	if (!resultado.ok) {
+		const deLaBase: ErroresTorneo = { general: resultado.error };
+		return fail(400, { accion: 'editar' as const, errores: deLaBase, valores });
+	}
+	return { accion: 'editar' as const, hecho: true as const };
+}
+
+/**
+ * Borrar el torneo con todo lo suyo (R30). La página pide tres confirmaciones; aquí
+ * llega el nombre escrito, que la base de datos compara con el del torneo.
+ */
+async function borrarElTorneo({ request, locals, params }: RequestEvent) {
+	const usuario = await locals.obtenerUsuario();
+	if (!locals.supabase || !usuario) redirect(303, '/');
+
+	const torneo = leerId(params.id);
+	if (torneo === null) error(404, 'Tournoi introuvable');
+
+	const datos = await request.formData();
+	const confirmacion = datos.get('confirmacion');
+	if (datos.get('entiendo') !== 'si' || typeof confirmacion !== 'string' || !confirmacion.trim()) {
+		return fail(400, {
+			accion: 'borrar_torneo' as const,
+			error: 'Coche la case et recopie le nom du tournoi pour confirmer.'
+		});
+	}
+
+	const resultado = await borrarTorneo(locals.supabase, torneo, confirmacion);
+	if (!resultado.ok) return fail(400, { accion: 'borrar_torneo' as const, error: resultado.error });
+	redirect(303, '/tournois?supprime');
+}
+
 export const actions = {
 	inscrire: (evento) => cambiar('inscribir', evento),
 	desinscrire: (evento) => cambiar('desinscribir', evento),
 	generer: (evento) => cambiarElCuadro('generar', evento),
-	supprimer: (evento) => cambiarElCuadro('borrar', evento)
+	supprimer: (evento) => cambiarElCuadro('borrar', evento),
+	modifier: editar,
+	supprimerTournoi: borrarElTorneo
 } satisfies Actions;

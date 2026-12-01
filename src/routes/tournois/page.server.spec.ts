@@ -20,8 +20,9 @@ function perfil(rol: 'jugador' | 'admin'): EstadoPerfil {
 	};
 }
 
-function cargar(estadoPerfil: EstadoPerfil, conectado = true) {
+function cargar(estadoPerfil: EstadoPerfil, conectado = true, direccion = '') {
 	const evento = {
+		url: new URL(`http://localhost/tournois${direccion}`),
 		locals: {
 			supabase: clienteFalso(),
 			errorConfig: null,
@@ -36,12 +37,17 @@ describe('load de la lista de torneos', () => {
 	it('un jugador ve los torneos pero no el botón de crear', async () => {
 		expect(await cargar(perfil('jugador'))).toEqual({
 			torneos: { ok: true, datos: [TORNEO] },
-			esAdmin: false
+			esAdmin: false,
+			recienBorrado: false
 		});
 	});
 
 	it('el admin ve el botón de crear', async () => {
 		expect(await cargar(perfil('admin'))).toMatchObject({ esAdmin: true });
+	});
+
+	it('al volver de borrar un torneo, lo avisa (2.11)', async () => {
+		expect(await cargar(perfil('admin'), true, '?supprime')).toMatchObject({ recienBorrado: true });
 	});
 
 	it('sin sesión vuelve al inicio', async () => {

@@ -273,3 +273,96 @@ describe('actions generer / supprimer (tarea 2.2)', () => {
 		});
 	});
 });
+
+describe('action modifier (tarea 2.11, R29)', () => {
+	it('llama a editar_torneo con el nombre sin espacios y la fecha', async () => {
+		const falso = clienteFalso();
+		expect(await enviar('modifier', { nombre: ' Open bis ', fecha: '2027-09-15' }, falso)).toEqual({
+			accion: 'editar',
+			hecho: true
+		});
+		expect(falso.llamadasRpc).toEqual([
+			['editar_torneo', { p_torneo: 1, p_nombre: 'Open bis', p_fecha: '2027-09-15' }]
+		]);
+	});
+
+	it('nombre vacío o fecha no válida: errores sin llamar a la base de datos', async () => {
+		const falso = clienteFalso();
+		const resultado = await enviar('modifier', { nombre: '  ', fecha: '2027-02-30' }, falso);
+		expect(resultado).toMatchObject({
+			status: 400,
+			data: {
+				accion: 'editar',
+				errores: {
+					nombre: 'Indique le nom du tournoi.',
+					fecha: 'Indique la date du tournoi.'
+				},
+				valores: { nombre: '', fecha: '2027-02-30' }
+			}
+		});
+		expect(falso.llamadasRpc).toEqual([]);
+	});
+
+	it('un jugador que no es admin recibe el rechazo de la base de datos', async () => {
+		const falso = clienteFalso(FILA_TORNEO, {
+			data: null,
+			error: { message: 'Seul l’administrateur peut modifier un tournoi.' }
+		});
+		expect(await enviar('modifier', { nombre: 'Open', fecha: '2027-03-15' }, falso)).toMatchObject({
+			status: 400,
+			data: {
+				errores: {
+					general:
+						'Impossible de modifier le tournoi : Seul l’administrateur peut modifier un tournoi.'
+				}
+			}
+		});
+	});
+});
+
+describe('action supprimerTournoi (tarea 2.11, R30)', () => {
+	it('con la casilla y el nombre: llama a borrar_torneo y vuelve a la lista', async () => {
+		const falso = clienteFalso();
+		await expect(
+			enviar('supprimerTournoi', { entiendo: 'si', confirmacion: 'Open de printemps' }, falso)
+		).rejects.toMatchObject({ status: 303, location: '/tournois?supprime' });
+		expect(falso.llamadasRpc).toEqual([
+			['borrar_torneo', { p_torneo: 1, p_nombre_confirmacion: 'Open de printemps' }]
+		]);
+	});
+
+	it.each([
+		[{ confirmacion: 'Open de printemps' }],
+		[{ entiendo: 'si' }],
+		[{ entiendo: 'si', confirmacion: '   ' }]
+	])('sin casilla o sin nombre (%o): no llama a la base de datos', async (campos) => {
+		const falso = clienteFalso();
+		expect(await enviar('supprimerTournoi', campos, falso)).toMatchObject({
+			status: 400,
+			data: { accion: 'borrar_torneo' }
+		});
+		expect(falso.llamadasRpc).toEqual([]);
+	});
+
+	it('nombre que no coincide: mensaje de la base de datos, sin salir de la página', async () => {
+		const falso = clienteFalso(FILA_TORNEO, {
+			data: null,
+			error: { message: 'Le nom saisi ne correspond pas au nom du tournoi.' }
+		});
+		expect(
+			await enviar('supprimerTournoi', { entiendo: 'si', confirmacion: 'open' }, falso)
+		).toMatchObject({
+			status: 400,
+			data: {
+				error:
+					'Impossible de supprimer le tournoi : Le nom saisi ne correspond pas au nom du tournoi.'
+			}
+		});
+	});
+
+	it('id de torneo no válido → 404', async () => {
+		await expect(
+			enviar('supprimerTournoi', { entiendo: 'si', confirmacion: 'x' }, clienteFalso(), 'abc')
+		).rejects.toMatchObject({ status: 404 });
+	});
+});
